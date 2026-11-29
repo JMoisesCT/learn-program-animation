@@ -123,7 +123,8 @@
   function crear(el, valoresIniciales, opciones) {
     opciones = opciones || {};
     var comillas = opciones.comillas !== false;
-    var nombresDedos = { fila: "f", columna: "c" };
+    var EN = /^en/i.test(document.documentElement.lang || "");
+    var nombresDedos = { fila: EN ? "r" : "f", columna: "c" };
     if (opciones.dedos) for (var k in opciones.dedos) nombresDedos[k] = opciones.dedos[k];
     var maximo = opciones.maximo || 3.2;
 
@@ -230,7 +231,7 @@
       }
       tabla.appendChild(filaTotales);
 
-      var vacia = span("matriz__vacia", "[ ]  vacía");
+      var vacia = span("matriz__vacia", EN ? "[ ]  empty" : "[ ]  vacía");
       tabla.appendChild(vacia);
 
       el.appendChild(tabla);
