@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adding by rows and by columns · Learn to program</title>
+  <meta name="description" content="Interactive lesson: adding a Python matrix by rows and by columns. A row is a list (sum(grades[r])); a column is walked with c fixed and r running. Averages in the margin, the matrix total, the highest grade and where it is (return r, c), and how many passed each subject.">
+  <meta name="author" content="Moisés C.">
+  <link rel="stylesheet" href="../../../../assets/css/base.css">
+  <style>
+    .fila-botones { display: flex; flex-wrap: wrap; gap: var(--esp-2); justify-content: center; margin-top: var(--esp-3); }
+    .fila-botones .btn { min-height: 2.75rem; padding: var(--esp-2) 0.7rem; font-size: 0.95rem; }
+    .explicacion { min-height: 3.2em; margin: var(--esp-2) 0 0; text-align: center; color: var(--color-texto-suave); }
+    .explicacion strong, .explicacion code { color: var(--color-texto); }
+    .resumen-linea { font-size: var(--texto-lg); font-weight: 600; text-align: center; margin: 0; }
+    .resumen-codigo { margin-top: var(--esp-4); }
+    .consola__linea--error { color: var(--color-error); }
+
+    /* Long code, a bit smaller so it fits with the buttons */
+    .codigo--largo { font-size: 0.95rem; line-height: 1.55; padding: var(--esp-3) 0; }
+    .codigo--largo .linea { min-height: 1.55em; }
+    /* The two lines that change from one version to the other */
+    .codigo .linea--cambio { box-shadow: inset 4px 0 0 #ffb86b; }
+    .codigo .hueco { min-width: 1.6em; }
+
+    /* ---------- Choose (which row, which version, what you predict) ---------- */
+    .elegir { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--esp-2); margin-top: var(--esp-3); }
+    .elegir .btn { min-height: 2.75rem; padding: var(--esp-1) var(--esp-3); font-family: var(--fuente-codigo); font-size: var(--texto-sm); }
+    .elegir--filas .btn { position: relative; flex-direction: column; gap: 0; line-height: 1.2; padding: var(--esp-1) var(--esp-4); }
+    .elegir--filas .btn--usada::after { position: absolute; top: 0.15rem; right: 0.55rem; font-size: var(--texto-xs); }
+    .elegir .btn small { font-family: var(--fuente); font-size: var(--texto-xs); font-weight: 600; color: var(--color-texto-suave); }
+    .elegir--texto .btn { font-family: var(--fuente); }
+    .elegir .btn code { background: none; padding: 0; }
+    .btn--usada::after { content: " ✓"; color: var(--color-ok); }
+    .pregunta { margin: var(--esp-3) 0 0; text-align: center; font-weight: 700; }
+    .lab__principal > .pregunta:first-child { margin-top: 0; }
+    .lab__principal > .elegir:first-child { margin: 0 0 var(--esp-3); }
+
+    /* ---------- Matrix and boxes ---------- */
+    .lab__visual .matriz { margin: 0 auto; }
+    /* The matrix and its boxes, side by side if they fit */
+    .visual--lado { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--esp-3) var(--esp-5); }
+    .visual--lado > .matriz { flex: 1 1 15rem; }
+    .lab .visual--lado > .cajas.cajas--chicas { flex: 0 0 auto; padding: 0; }
+    .cajas--rejilla { display: grid; grid-template-columns: repeat(2, auto); justify-items: center; }
+    /* An average (12.5) is longer than a grade: smaller so it fits under its column */
+    #s4-matriz .matriz__total--columna, #reto-matriz .matriz__total--columna { padding: 0; font-size: calc(var(--c) * 0.34); letter-spacing: -0.02em; }
+    /* The “row” finger chip is wider than “r”: more room on the left */
+    #s5-matriz.matriz--con-dedos .matriz__tabla { padding-left: 3.4rem; }
+    /* In step 2 only the r chip moves: no room for the column chip */
+    #s2-matriz .matriz__tabla { padding-top: 0; }
+    .cajas--chicas { padding: var(--esp-3) 0 var(--esp-1); gap: var(--esp-3) var(--esp-6); align-items: center; }
+    .cajas--chicas .caja__cuerpo { width: 4.6rem; height: 3.4rem; padding-bottom: var(--esp-2); }
+    /* Short flaps: in a low box, long ones cross the value */
+    .cajas--chicas .caja__cuerpo::before { left: -0.7rem; width: 1.8rem; }
+    .cajas--chicas .caja__cuerpo::after { right: -0.7rem; width: 1.8rem; }
+    .cajas--chicas .caja__valor { font-size: var(--texto-lg); min-width: 2.2rem; padding: 0 var(--esp-2); }
+    .cajas--chicas .caja__nombre { font-size: var(--texto-xs); padding: var(--esp-1) var(--esp-2); }
+    .lab .cajas.cajas--chicas { padding: var(--esp-3) 0 var(--esp-1); }
+    .caja--local { transition: opacity var(--dur); }
+    .caja--fuera { opacity: 0.35; }
+    .expresion { margin-top: var(--esp-3); font-size: var(--texto-md); overflow-wrap: anywhere; }
+    .expresion__final { padding: 0 0.4em; border-radius: var(--radio-sm); background: var(--color-pista-suave); color: var(--color-pista); }
+
+    /* ---------- Challenge ---------- */
+    .huecos { display: grid; gap: var(--esp-2); margin-top: var(--esp-3); }
+    .huecos .opciones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; }
+    .huecos legend { margin-bottom: var(--esp-1); font-size: var(--texto-sm); font-weight: 700; color: var(--color-texto-suave); }
+    .huecos .opcion span { padding: var(--esp-2); font-size: var(--texto-sm); text-align: center; white-space: nowrap; }
+    .pruebas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-2); }
+    .pruebas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-1) var(--esp-3); padding: var(--esp-2) var(--esp-4); border-radius: var(--radio-sm); background: var(--color-superficie-2); font-size: var(--texto-sm); animation: aparecer var(--dur) ease both; }
+    .pruebas li:nth-child(2) { animation-delay: 150ms; }
+    .pruebas li:nth-child(3) { animation-delay: 300ms; }
+    .pruebas .prueba--mal { background: var(--color-pista-suave); }
+    .prueba__res { font-family: var(--fuente-codigo); font-weight: 700; }
+    .prueba__error { font-family: var(--fuente-codigo); color: var(--color-error); font-weight: 700; }
+    .pruebas + .feedback { margin-top: var(--esp-3); }
+
+    @media (min-width: 1024px) {
+      .lab .codigo.codigo--largo { font-size: 0.92rem; line-height: 1.45; }
+      .lab .codigo--largo .linea { min-height: 1.45em; }
+      .lab .cajas.cajas--chicas { padding: var(--esp-3) 0 var(--esp-1); }
+      .lab__visual { padding-block: var(--esp-3); }
+      .lab__visual ~ .lab__resultado { margin-top: var(--esp-3); }
+    }
+    @media (max-width: 480px) {
+      .codigo.codigo--largo { font-size: 0.78rem; }
+      .huecos .opcion span { font-size: var(--texto-xs); padding: var(--esp-2) var(--esp-1); }
+      /* len(grades) - 1 does not fit in a third of the width: two by two */
+      .huecos .opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pruebas li { font-size: var(--texto-xs); padding: var(--esp-2) var(--esp-3); }
+      .cajas--chicas { gap: var(--esp-3) var(--esp-5); }
+      .elegir .btn { padding: var(--esp-1) var(--esp-2); }
+      .elegir--filas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    /* RETO-LAB */
+    /* Challenge: the panel of what you see doesn't stretch to the end of the code (pasos.js does it so the
+       output sits at the bottom): here what appears after answering goes below it and would end up under the
+       footer. Once right, the answer already reads in the blanks of the code: the options hide */
+    @media (min-width: 1024px) { #paso-reto .lab__visual { min-height: 0 !important; } }
+    #paso-reto .huecos:has(.opcion--correcta) { display: none; }
+    /* /RETO-LAB */
+  </style>
+</head>
+<body>
+<div class="leccion" data-leccion="matrices-sumas">
+
+  <header class="leccion-cabecera">
+    <a class="leccion-cabecera__cerrar" href="../../../index.html" aria-label="Leave the lesson">&times;</a>
+    <div class="barra-progreso" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100">
+      <div class="barra-progreso__relleno"></div>
+    </div>
+    <span class="leccion-cabecera__contador" aria-hidden="true"></span>
+  </header>
+
+  <main class="leccion-pasos">
+
+    <!-- 1. A row is a list -->
+    <section class="paso" id="paso-fila" data-requiere aria-labelledby="h-fila">
+      <span class="paso__etiqueta">Matrices 3/6 · Adding by rows and by columns</span>
+      <h1 class="paso__titulo" id="h-fila">A row is a list</h1>
+      <p>In the grade book, each row is a student. <code>grades[r]</code> is that whole row: a list. Tap each student and see what <code>sum</code> does with the row.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="s1-codigo" aria-label="Code"></pre>
+          <div class="elegir elegir--filas" id="s1-filas" role="group" aria-label="Which row do you look at?">
+            <button type="button" class="btn btn-secundario" data-f="0">grades[0]<small>Ana</small></button>
+            <button type="button" class="btn btn-secundario" data-f="1">grades[1]<small>Luis</small></button>
+            <button type="button" class="btn btn-secundario" data-f="2">grades[2]<small>Eva</small></button>
+            <button type="button" class="btn btn-secundario" data-f="3">grades[3]<small>Rosa</small></button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div id="s1-matriz"></div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="s1-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="s1-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Each student's average -->
+    <section class="paso" id="paso-promedio-fila" data-requiere aria-labelledby="h-promedio-fila">
+      <h2 class="paso__titulo" id="h-promedio-fila">Each student’s average</h2>
+      <p>With a <code>for</code>, <code>r</code> goes through each row. Since the row is a list, its average is <code>sum</code> divided by <code>len</code>. Run it.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="s2-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="s2-explicacion" aria-live="polite"></p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="s2-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="s2-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="s2-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div id="s2-matriz"></div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="s2-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="s2-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. What about a column? -->
+    <section class="paso" id="paso-columna" data-requiere aria-labelledby="h-columna">
+      <h2 class="paso__titulo" id="h-columna">What about a column?</h2>
+      <p>Now you want the grades in <strong>Eng</strong>, column 1. What does <code>grades[1]</code> give?</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <div class="elegir" id="s3-elegir" role="group" aria-label="What does grades[1] give?">
+            <button type="button" class="btn btn-secundario" data-valor="columna" aria-pressed="false">[9, 18, 12, 13]</button>
+            <button type="button" class="btn btn-secundario" data-valor="fila" aria-pressed="false">[10, 18, 8]</button>
+            <button type="button" class="btn btn-secundario" data-valor="casilla" aria-pressed="false">18</button>
+          </div>
+          <div id="s3-ejecucion" hidden>
+            <pre class="codigo codigo--largo" id="s3-codigo" aria-label="Code"></pre>
+            <p class="explicacion" id="s3-explicacion" aria-live="polite"></p>
+            <div class="fila-botones">
+              <button type="button" class="btn btn-secundario" id="s3-reiniciar" hidden>↺ Reset</button>
+              <button type="button" class="btn btn-secundario" id="s3-reproducir" aria-pressed="false">▶ Run all</button>
+              <button type="button" class="btn btn-secundario" id="s3-ejecutar">Run line ▸</button>
+            </div>
+          </div>
+        </div>
+        <div class="lab__visual visual--lado">
+          <div id="s3-matriz"></div>
+          <div class="cajas cajas--chicas">
+            <div class="caja caja--acento" id="s3-c">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">c</code>
+            </div>
+            <div class="caja" id="s3-suma">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">total</code>
+            </div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="s3-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="s3-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Each subject's average -->
+    <section class="paso" id="paso-promedio-columna" data-requiere aria-labelledby="h-promedio-columna">
+      <h2 class="paso__titulo" id="h-promedio-columna">Each subject’s average</h2>
+      <p>For every column, another <code>for</code> moves <code>c</code> on the outside. Inside, <code>r</code> goes down the column like before.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="s4-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="s4-explicacion" aria-live="polite"></p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="s4-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="s4-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="s4-saltar">Next subject ▸▸</button>
+            <button type="button" class="btn btn-secundario" id="s4-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual visual--lado">
+          <div id="s4-matriz"></div>
+          <div class="cajas cajas--chicas">
+            <div class="caja" id="s4-suma">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">total</code>
+            </div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="s4-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="s4-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. The grade book total, two ways -->
+    <section class="paso" id="paso-total" data-requiere aria-labelledby="h-total">
+      <h2 class="paso__titulo" id="h-total">The grade book total</h2>
+      <p>There are two ways to add up all the grades: cell by cell, or a whole row at a time. Try both.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <div class="elegir elegir--texto" id="s5-version" role="group" aria-label="Which way do you try?">
+            <button type="button" class="btn btn-secundario" data-valor="dos" aria-pressed="true">With two <code>for</code> loops</button>
+            <button type="button" class="btn btn-secundario" data-valor="sum" aria-pressed="false">With <code>sum</code> of each row</button>
+          </div>
+          <pre class="codigo codigo--largo" id="s5-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="s5-explicacion" aria-live="polite"></p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="s5-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="s5-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="s5-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual visual--lado">
+          <div id="s5-matriz"></div>
+          <div class="cajas cajas--chicas">
+            <div class="caja caja--acento" id="s5-total">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">total</code>
+            </div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="s5-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="s5-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. The highest grade and where it is -->
+    <section class="paso" id="paso-mas-alta" data-requiere aria-labelledby="h-mas-alta">
+      <h2 class="paso__titulo" id="h-mas-alta">The highest and where it is</h2>
+      <p><code>highest</code> doesn’t keep the grade: it keeps its row and its column.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="s6-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="s6-explicacion" aria-live="polite"></p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="s6-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="s6-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="s6-saltar">Next row ▸▸</button>
+            <button type="button" class="btn btn-secundario" id="s6-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual visual--lado">
+          <div id="s6-matriz"></div>
+          <div class="cajas cajas--chicas cajas--rejilla">
+            <div class="caja caja--local" id="s6-mf">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">best_r</code>
+            </div>
+            <div class="caja caja--acento caja--local" id="s6-mc">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">best_c</code>
+            </div>
+            <div class="caja" id="s6-fila">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">row</code>
+            </div>
+            <div class="caja caja--acento" id="s6-col">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">col</code>
+            </div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="s6-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="s6-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Passed per subject: which for goes outside -->
+    <section class="paso" id="paso-aprobados" data-requiere aria-labelledby="h-aprobados">
+      <h2 class="paso__titulo" id="h-aprobados">How many passed each subject?</h2>
+      <p>You need to count the grades of 11 or more <strong>in each subject</strong>. The two <code>for</code> loops can go in either order. Which one goes outside?</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <div class="elegir" id="s7-orden" role="group" aria-label="Which for goes outside?">
+            <button type="button" class="btn btn-secundario" data-valor="c" aria-pressed="false">for c outside</button>
+            <button type="button" class="btn btn-secundario" data-valor="f" aria-pressed="false">for r outside</button>
+          </div>
+          <div id="s7-ejecucion" hidden>
+            <pre class="codigo codigo--largo" id="s7-codigo" aria-label="Code"></pre>
+            <p class="explicacion" id="s7-explicacion" aria-live="polite"></p>
+            <div class="fila-botones">
+              <button type="button" class="btn btn-secundario" id="s7-reiniciar" hidden>↺ Reset</button>
+              <button type="button" class="btn btn-secundario" id="s7-reproducir" aria-pressed="false">▶ Run all</button>
+              <button type="button" class="btn btn-secundario" id="s7-saltar">Next round ▸▸</button>
+              <button type="button" class="btn btn-secundario" id="s7-ejecutar">Run line ▸</button>
+            </div>
+          </div>
+        </div>
+        <div class="lab__visual visual--lado">
+          <div id="s7-matriz"></div>
+          <div class="cajas cajas--chicas">
+            <div class="caja caja--acento" id="s7-cuantos">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">passed</code>
+            </div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="s7-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="s7-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Challenge: the subject with the lowest average -->
+    <section class="paso" id="paso-reto" data-comprobar aria-labelledby="h-reto">
+      <span class="paso__etiqueta">Challenge</span>
+      <h2 class="paso__titulo" id="h-reto">The hardest subject</h2>
+      <p>Complete <code>lowest_subject</code>: it returns the subject with the lowest average.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="reto-codigo" aria-label="Code"></pre>
+          <div class="huecos">
+            <fieldset class="opciones opciones--codigo" id="reto-rango">
+              <legend>Blank 1: how far <code>r</code> runs</legend>
+              <label class="opcion"><input type="radio" name="reto-rango" value="len0"><span>len(grades[0])</span></label>
+              <label class="opcion"><input type="radio" name="reto-rango" value="len"><span>len(grades)</span></label>
+              <label class="opcion"><input type="radio" name="reto-rango" value="menos1"><span>len(grades) - 1</span></label>
+            </fieldset>
+            <fieldset class="opciones opciones--codigo" id="reto-celda">
+              <legend>Blank 2: what gets added</legend>
+              <label class="opcion"><input type="radio" name="reto-celda" value="cf"><span>grades[c][r]</span></label>
+              <label class="opcion"><input type="radio" name="reto-celda" value="f"><span>grades[r]</span></label>
+              <label class="opcion"><input type="radio" name="reto-celda" value="fc"><span>grades[r][c]</span></label>
+            </fieldset>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div id="reto-matriz"></div>
+        </div>
+        <div class="lab__resultado">
+          <ul class="pruebas" id="reto-pruebas" hidden aria-label="Tests"></ul>
+          <div class="feedback" id="reto-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Summary -->
+    <section class="paso" id="paso-resumen" aria-labelledby="h-resumen">
+      <div class="celebracion" aria-hidden="true">🎉</div>
+      <h2 class="paso__titulo" id="h-resumen" style="text-align:center">Lesson complete!</h2>
+      <div class="tarjeta">
+        <p class="resumen-linea">A row is already a list: <code>sum(grades[r])</code>. A column isn’t: you gather it with <code>c</code> fixed and <code>r</code> running.</p>
+        <pre class="codigo codigo--largo resumen-codigo" id="resumen-codigo" aria-label="Summary in code"></pre>
+      </div>
+      <div class="fila-botones" id="resumen-botones">
+        <button type="button" class="btn btn-secundario" data-accion="reiniciar">↺ Repeat the lesson</button>
+        <a class="btn btn-secundario" href="../walks/index.html">Next: Diagonals and neighbors →</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="leccion-pie">
+    <div class="leccion-pie__interior">
+      <button type="button" class="btn btn-secundario" data-accion="atras">Back</button>
+      <button type="button" class="btn btn-primario" data-accion="continuar">Continue</button>
+    </div>
+  </footer>
+</div>
+
+<script src="../../../../assets/js/progreso.js"></script>
+<script src="../../../../assets/js/codigo.js"></script>
+<script src="../../../../assets/js/python.js"></script>
+<script src="../../../../assets/js/caja.js"></script>
+<script src="../../../../assets/js/traza.js"></script>
+<script src="../../../../assets/js/matriz.js"></script>
+<script src="../../../../assets/js/opciones-codigo.js"></script>
+<script src="../../../../assets/js/pasos.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  function $(id) { return document.getElementById(id); }
+  function espera(ms) { return Pasos.reducirMovimiento ? 0 : ms; }
+  function c(s) { return "<code>" + s + "</code>"; }
+
+  /* The grade book: one row per student and one column per subject */
+  var NOTAS = [
+    [14, 9, 16],
+    [10, 18, 8],
+    [20, 12, 13],
+    [6, 13, 11]
+  ];
+  var ALUMNOS = ["Ana", "Luis", "Eva", "Rosa"];
+  var CURSOS = ["Math", "Eng", "Art"];
+  var FILAS = NOTAS.length;
+  var COLUMNAS = NOTAS[0].length;
+
+  function vacios(n) { var v = []; for (var k = 0; k < n; k++) v.push(""); return v; }
+  function sumaFila(f) { return NOTAS[f].reduce(function (a, b) { return a + b; }, 0); }
+  function sumaColumna(col) { var s = 0; for (var f = 0; f < FILAS; f++) s += NOTAS[f][col]; return s; }
+  /* A float the way Python prints it: 13.0, 12.5 */
+  function flotante(x) { return Number.isInteger(x) ? x.toFixed(1) : String(x); }
+  function aprueba(v) { return v >= 11; }
+
+  function libreta(id, opciones) {
+    var o = { rotulosFilas: ALUMNOS, rotulosColumnas: CURSOS, maximo: 2.3 };
+    for (var k in opciones || {}) o[k] = opciones[k];
+    return Matriz.crear($(id), NOTAS, o);
+  }
+
+  /* Puts the matrix back the way it started */
+  function limpiarMatriz(m) {
+    m.marcar(null);
+    m.marcarFila(null);
+    m.marcarColumna(null);
+    m.marcarTotal("fila", null);
+    m.clases(null);
+    m.dedos(null);
+  }
+
+  /* What print prints: the line flies out of the active line */
+  function imprimir(consola, pre, texto) {
+    Codigo.agregar(consola, texto);
+    Codigo.volarDesdeLinea(pre, consola.lastElementChild, texto, "vuelo--salida");
+  }
+
+  function elegido(grupo, valor) {
+    grupo.querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-valor") === valor));
+    });
+  }
+
+  var CODIGO_NOTAS = Matriz.codigo("grades", NOTAS);
+
+  /* ---------- 1. A row is a list ---------- */
+  var m1 = libreta("s1-matriz");
+  m1.totales({ filas: vacios(FILAS), rotuloFilas: "sum" });
+  Python.escribir($("s1-codigo"), CODIGO_NOTAS.concat(["print(grades[▢])", "print(sum(grades[▢]))"]), { huecos: ["s1-h1", "s1-h2"] });
+  var L1_FILA = CODIGO_NOTAS.length;
+  var vistas1 = {};
+  var tiempo1 = null;
+
+  function empezar1() {
+    if (tiempo1) clearTimeout(tiempo1);
+    tiempo1 = null;
+    vistas1 = {};
+    limpiarMatriz(m1);
+    m1.totales({ filas: vacios(FILAS) });
+    $("s1-h1").textContent = "?";
+    $("s1-h2").textContent = "?";
+    Codigo.limpiar($("s1-codigo"));
+    Codigo.consola($("s1-consola"), []);
+    Pasos.limpiarFeedback($("s1-fb"));
+    $("s1-filas").querySelectorAll("button").forEach(function (b) { b.classList.remove("btn--usada"); });
+  }
+
+  function mirarFila(f, leccion) {
+    if (tiempo1) clearTimeout(tiempo1);
+    var pre = $("s1-codigo");
+    var consola = $("s1-consola");
+    $("s1-h1").textContent = String(f);
+    $("s1-h2").textContent = String(f);
+    m1.marcarFila(f);
+    m1.marcarTotal("fila", null);
+    Codigo.marcar(pre, { activas: [L1_FILA] });
+    Codigo.consola(consola, []);
+    imprimir(consola, pre, Matriz.python(NOTAS[f]));
+    Pasos.limpiarFeedback($("s1-fb"));
+    tiempo1 = setTimeout(function () {
+      tiempo1 = null;
+      var s = sumaFila(f);
+      Codigo.marcar(pre, { activas: [L1_FILA + 1] });
+      imprimir(consola, pre, String(s));
+      m1.total("fila", f, s);
+      vistas1[f] = true;
+      $("s1-filas").querySelector('[data-f="' + f + '"]').classList.add("btn--usada");
+      var faltan = ALUMNOS.filter(function (n, k) { return !vistas1[k]; });
+      if (faltan.length) {
+        Pasos.feedback($("s1-fb"), "ok", "grades[" + f + "] is " + ALUMNOS[f] + "’s list, and sum adds it all at once: " + NOTAS[f].join(" + ") + " = " + s + ". Still to go: " + faltan.join(", ") + ".");
+        return;
+      }
+      Pasos.feedback($("s1-fb"), "ok", "Each row is a list: sum, len and max work as they are. Each student’s sum is now in the margin, on the right.");
+      leccion.desbloquear();
+    }, espera(800));
+  }
+
+  /* ---------- 2. Each student's average ---------- */
+  var m2 = libreta("s2-matriz", { reservarDedos: true });
+  m2.totales({ filas: vacios(FILAS), rotuloFilas: "average" });
+  Python.escribir($("s2-codigo"), CODIGO_NOTAS.concat([
+    "for r in range(len(grades)):",
+    "    average = sum(grades[r]) / len(grades[r])",
+    "    print(average)"
+  ]));
+  var L2 = CODIGO_NOTAS.length;
+
+  function trazaPromedioFila() {
+    var pasos = [{ linea: 0, texto: c("grades") + " holds 4 rows, one per student, and each row has 3 grades." }];
+    for (var f = 0; f < FILAS; f++) {
+      var s = sumaFila(f);
+      var p = s / COLUMNAS;
+      pasos.push({
+        linea: L2, f: f,
+        texto: f === 0
+          ? c("range(len(grades))") + " is " + c("range(4)") + ": one round per row. " + c("r") + " is <strong>0</strong>."
+          : "Another round: " + c("r") + " is <strong>" + f + "</strong>, " + ALUMNOS[f] + "’s row."
+      });
+      pasos.push({
+        linea: L2 + 1, f: f, fila: true,
+        texto: c("grades[" + f + "]") + " is " + c(Matriz.python(NOTAS[f])) + ": " + c("sum") + " gives " + s + " and " + c("len") + ", 3. " + c(s + " / 3") + " is <strong>" + flotante(p) + "</strong>."
+      });
+      pasos.push({ linea: L2 + 2, f: f, promedio: flotante(p), salida: flotante(p), texto: "Prints " + ALUMNOS[f] + "’s average." });
+    }
+    pasos.push({ linea: L2, fin: true, texto: c("r") + " went through all 4 rows: the loop ends." });
+    return pasos;
+  }
+
+  /* ---------- 3. What about a column? ---------- */
+  var m3 = libreta("s3-matriz", { reservarDedos: true });
+  m3.totales({ columnas: vacios(COLUMNAS), rotuloColumnas: "sum" });
+  Python.escribir($("s3-codigo"), [
+    "# grades: the grade book you see",
+    "c = 1",
+    "total = 0",
+    "for r in range(len(grades)):",
+    "    total = total + grades[r][c]",
+    "print(total)"
+  ]);
+  var respondida3 = false;
+  var PISTAS3 = {
+    columna: "That’s the Eng column, but one index always gives a row: the first index is the row. grades[1] is Luis’s row, the one that lit up.",
+    casilla: "18 is grades[1][1]: a single cell needs two indexes. With just one, grades[1], you get Luis’s whole row, the one that lit up."
+  };
+
+  function responder3(valor) {
+    elegido($("s3-elegir"), valor);
+    if (valor !== "fila") {
+      m3.marcarFila(1);
+      Pasos.feedback($("s3-fb"), "pista", PISTAS3[valor]);
+      return;
+    }
+    $("s3-elegir").querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+    respondida3 = true;
+    m3.marcarFila(1);
+    $("s3-ejecucion").hidden = false;
+    traza3.reiniciar();
+    Pasos.feedback($("s3-fb"), "ok", "Yes! grades[1] is Luis’s row: no index gives a column. To gather Eng, you go down cell by cell. Run it.");
+  }
+
+  function trazaColumna() {
+    var pasos = [
+      { linea: 1, c: 1, texto: c("c") + " stays fixed at <strong>1</strong>: the Eng column." },
+      { linea: 2, suma: 0, texto: c("total") + " starts at <strong>0</strong>." }
+    ];
+    var suma = 0;
+    for (var f = 0; f < FILAS; f++) {
+      var v = NOTAS[f][1];
+      pasos.push({
+        linea: 3, f: f,
+        texto: f === 0
+          ? c("r") + " starts at <strong>0</strong>: Ana’s row."
+          : c("r") + " goes down to <strong>" + f + "</strong>: " + ALUMNOS[f] + "’s row. " + c("c") + " is still 1."
+      });
+      var antes = suma;
+      suma += v;
+      pasos.push({
+        linea: 4, f: f, suma: suma, celda: true,
+        texto: c("grades[" + f + "][1]") + " is " + v + ": " + c("total = " + antes + " + " + v) + " = <strong>" + suma + "</strong>."
+      });
+    }
+    pasos.push({ linea: 3, fin: true, texto: c("r") + " went through all 4 rows: the column is complete." });
+    pasos.push({ linea: 5, salida: String(suma), total: suma, texto: "Prints the Eng sum: " + c(String(suma)) + ". It goes in the margin, under its column." });
+    return pasos;
+  }
+
+  /* ---------- 4. Each subject's average ---------- */
+  var m4 = libreta("s4-matriz", { reservarDedos: true });
+  m4.totales({ columnas: vacios(COLUMNAS), rotuloColumnas: "average" });
+  Python.escribir($("s4-codigo"), [
+    "# grades: the grade book you see",
+    "for c in range(len(grades[0])):",
+    "    total = 0",
+    "    for r in range(len(grades)):",
+    "        total = total + grades[r][c]",
+    "    print(total / len(grades))"
+  ]);
+
+  function trazaPromedioColumna() {
+    var pasos = [];
+    for (var col = 0; col < COLUMNAS; col++) {
+      pasos.push({
+        linea: 1, c: col, parada: true,
+        texto: col === 0
+          ? c("len(grades[0])") + " is 3, the columns: " + c("c") + " starts at <strong>0</strong>, Math."
+          : "Another subject: " + c("c") + " is <strong>" + col + "</strong>, " + CURSOS[col] + "."
+      });
+      pasos.push({ linea: 2, c: col, suma: 0, texto: c("total") + " goes back to <strong>0</strong>: a new subject starts." });
+      var suma = 0;
+      for (var f = 0; f < FILAS; f++) {
+        var v = NOTAS[f][col];
+        pasos.push({ linea: 3, c: col, f: f, texto: c("r") + " is " + f + ": " + ALUMNOS[f] + "’s row." });
+        var antes = suma;
+        suma += v;
+        pasos.push({
+          linea: 4, c: col, f: f, suma: suma, celda: true,
+          texto: c("grades[" + f + "][" + col + "]") + " is " + v + ": " + c("total = " + antes + " + " + v) + " = <strong>" + suma + "</strong>."
+        });
+      }
+      var p = flotante(suma / FILAS);
+      pasos.push({
+        linea: 5, c: col, promedio: p, salida: p,
+        texto: c(suma + " / 4") + " is <strong>" + p + "</strong>: the " + CURSOS[col] + " average."
+      });
+    }
+    pasos.push({ linea: 1, fin: true, texto: c("c") + " went through all 3 subjects: the loop ends." });
+    return pasos;
+  }
+
+  /* ---------- 5. The grade book total ---------- */
+  var m5 = libreta("s5-matriz", { reservarDedos: true });
+  m5.totales({ filas: vacios(FILAS), rotuloFilas: "sum(row)" });
+  var version5 = "dos";
+  var hechas5 = {};
+  var CODIGO5 = {
+    dos: [
+      "# grades: the grade book you see",
+      "total = 0",
+      "for r in range(len(grades)):",
+      "    for c in range(len(grades[0])):",
+      "        total = total + grades[r][c]",
+      "print(total)"
+    ],
+    sum: [
+      "# grades: the grade book you see",
+      "total = 0",
+      "for row in grades:",
+      "    total = total + sum(row)",
+      "print(total)"
+    ]
+  };
+
+  function trazaTotal() {
+    var pasos = [{ linea: 1, total: 0, texto: c("total") + " starts at <strong>0</strong>." }];
+    var total = 0;
+    var antes;
+    if (version5 === "dos") {
+      for (var f = 0; f < FILAS; f++) {
+        pasos.push({ linea: 2, f: f, texto: c("r") + " is <strong>" + f + "</strong>: " + ALUMNOS[f] + "’s row." });
+        for (var col = 0; col < COLUMNAS; col++) {
+          pasos.push({ linea: 3, f: f, c: col, texto: c("c") + " is " + col + "." });
+          antes = total;
+          total += NOTAS[f][col];
+          pasos.push({
+            linea: 4, f: f, c: col, total: total, celda: true,
+            texto: c("total = " + antes + " + " + NOTAS[f][col]) + " = <strong>" + total + "</strong>."
+          });
+        }
+      }
+      pasos.push({ linea: 2, fin: true, texto: "All 12 cells, added one at a time." });
+      pasos.push({ linea: 5, salida: String(total), texto: "Prints " + c(String(total)) + ": all the grades in the grade book." });
+    } else {
+      for (var k = 0; k < FILAS; k++) {
+        pasos.push({
+          linea: 2, f: k,
+          texto: k === 0
+            ? "No indexes: " + c("row") + " is the whole row, the list " + c(Matriz.python(NOTAS[k])) + "."
+            : "Another round: " + c("row") + " is " + c(Matriz.python(NOTAS[k])) + ", " + ALUMNOS[k] + "’s."
+        });
+        antes = total;
+        total += sumaFila(k);
+        pasos.push({
+          linea: 3, f: k, total: total, suma: sumaFila(k),
+          texto: c("sum(row)") + " is " + sumaFila(k) + ": " + c("total = " + antes + " + " + sumaFila(k)) + " = <strong>" + total + "</strong>."
+        });
+      }
+      pasos.push({ linea: 2, fin: true, texto: "All 4 rows, one sum per row." });
+      pasos.push({ linea: 4, salida: String(total), texto: "Prints " + c(String(total)) + ": the same as cell by cell." });
+    }
+    return pasos;
+  }
+
+  function escribir5() {
+    Python.escribir($("s5-codigo"), CODIGO5[version5]);
+    (version5 === "dos" ? [2, 3, 4] : [2, 3]).forEach(function (k) { Python.linea($("s5-codigo"), k).classList.add("linea--cambio"); });
+  }
+
+  function cambiarVersion5(valor) {
+    if (valor === version5) return;
+    version5 = valor;
+    elegido($("s5-version"), valor);
+    escribir5();
+    traza5.reiniciar();
+  }
+
+  /* ---------- 6. The highest and where it is ---------- */
+  var m6 = libreta("s6-matriz", { reservarDedos: true });
+  Python.escribir($("s6-codigo"), [
+    "# grades, students, subjects: as before",
+    "def highest(grades):",
+    "    best_r = 0",
+    "    best_c = 0",
+    "    for r in range(len(grades)):",
+    "        for c in range(len(grades[0])):",
+    "            if grades[r][c] > grades[best_r][best_c]:",
+    "                best_r = r",
+    "                best_c = c",
+    "    return best_r, best_c",
+    "row, col = highest(grades)",
+    "print(students[row], subjects[col])"
+  ]);
+
+  function trazaMasAlta() {
+    var pasos = [
+      { linea: 10, texto: "Calls " + c("highest") + " with the grade book." },
+      { linea: 2, mf: 0, mejor: [0, 0], texto: "It starts by assuming the highest is in row <strong>0</strong>…" },
+      { linea: 3, mc: 0, mejor: [0, 0], texto: "…and in column <strong>0</strong>: Ana’s 14 in Math." }
+    ];
+    var mf = 0;
+    var mc = 0;
+    for (var f = 0; f < FILAS; f++) {
+      pasos.push({ linea: 4, f: f, mejor: [mf, mc], parada: true, texto: c("r") + " is <strong>" + f + "</strong>: " + ALUMNOS[f] + "’s row." });
+      for (var col = 0; col < COLUMNAS; col++) {
+        var v = NOTAS[f][col];
+        var m = NOTAS[mf][mc];
+        pasos.push({ linea: 5, f: f, c: col, mejor: [mf, mc], texto: c("c") + " is " + col + "." });
+        var sube = v > m;
+        pasos.push({
+          linea: 6, f: f, c: col, mejor: [mf, mc], celda: true,
+          texto: "Is " + v + " &gt; " + m + "? " + (sube ? "<strong>Yes</strong>: it’s higher than the best so far." : "<strong>No</strong>: the best is still " + m + ".")
+        });
+        if (sube) {
+          mf = f;
+          pasos.push({ linea: 7, f: f, c: col, mf: f, mejor: [mf, mc], celda: true, texto: c("best_r") + " keeps the row: <strong>" + f + "</strong>." });
+          mc = col;
+          pasos.push({ linea: 8, f: f, c: col, mc: col, mejor: [mf, mc], celda: true, texto: c("best_c") + " keeps the column: <strong>" + col + "</strong>. The best so far is " + v + "." });
+        }
+      }
+    }
+    pasos.push({ linea: 4, fin: true, mejor: [mf, mc], texto: "It went through all 12 cells." });
+    pasos.push({ linea: 9, fin: true, mejor: [mf, mc], texto: "It returns two values: the row and the column, " + c("(" + mf + ", " + mc + ")") + "." });
+    pasos.push({ linea: 10, fin: true, vuelve: [mf, mc], mejor: [mf, mc], flecha: true, texto: "They get unpacked: " + c("row = " + mf) + " and " + c("col = " + mc) + ". The function’s boxes are erased." });
+    pasos.push({ linea: 11, fin: true, mejor: [mf, mc], salida: ALUMNOS[mf] + " " + CURSOS[mc], texto: "With the row and the column, you get whose grade it is and which subject." });
+    return pasos;
+  }
+
+  /* ---------- 7. Passed per subject ---------- */
+  var m7 = libreta("s7-matriz", { reservarDedos: true });
+  var orden7 = null;
+  var hecho7 = false;
+
+  function escribir7() {
+    var porC = orden7 === "c";
+    Python.escribir($("s7-codigo"), [
+      "# grades: the grade book you see",
+      porC ? "for c in range(len(grades[0])):" : "for r in range(len(grades)):",
+      "    passed = 0",
+      porC ? "    for r in range(len(grades)):" : "    for c in range(len(grades[0])):",
+      "        if grades[r][c] >= 11:",
+      "            passed = passed + 1",
+      "    print(passed)"
+    ]);
+    [1, 3].forEach(function (k) { Python.linea($("s7-codigo"), k).classList.add("linea--cambio"); });
+  }
+
+  function totales7() {
+    if (orden7 === "c") m7.totales({ filas: null, columnas: vacios(COLUMNAS), rotuloColumnas: "passed" });
+    else m7.totales({ columnas: null, filas: vacios(FILAS), rotuloFilas: "passed" });
+  }
+
+  function trazaAprobados() {
+    var pasos = [];
+    if (!orden7) return pasos;
+    var porC = orden7 === "c";
+    var afuera = porC ? COLUMNAS : FILAS;
+    var adentro = porC ? FILAS : COLUMNAS;
+    for (var a = 0; a < afuera; a++) {
+      var nombre = porC ? CURSOS[a] : ALUMNOS[a];
+      pasos.push({
+        linea: 1, a: a, parada: true,
+        texto: porC
+          ? c("c") + " is <strong>" + a + "</strong>: the subject " + nombre + "."
+          : c("r") + " is <strong>" + a + "</strong>: " + nombre + "’s row."
+      });
+      pasos.push({ linea: 2, a: a, cuantos: 0, texto: c("passed") + " goes back to <strong>0</strong>." });
+      var cuantos = 0;
+      for (var b = 0; b < adentro; b++) {
+        var f = porC ? b : a;
+        var col = porC ? a : b;
+        var v = NOTAS[f][col];
+        pasos.push({ linea: 3, a: a, b: b, texto: (porC ? c("r") : c("c")) + " is " + b + "." });
+        pasos.push({
+          linea: 4, a: a, b: b, celda: true,
+          texto: c("grades[" + f + "][" + col + "]") + " is " + v + ". Is " + v + " &gt;= 11? " + (aprueba(v) ? "<strong>Yes</strong>." : "<strong>No</strong>.")
+        });
+        if (aprueba(v)) {
+          cuantos++;
+          pasos.push({ linea: 5, a: a, b: b, celda: true, cuantos: cuantos, texto: c("passed") + " goes up to <strong>" + cuantos + "</strong>." });
+        }
+      }
+      pasos.push({
+        linea: 6, a: a, salida: String(cuantos), total: cuantos,
+        texto: porC
+          ? "Prints " + c(String(cuantos)) + ": how many passed " + nombre + "."
+          : "Prints " + c(String(cuantos)) + ": the subjects " + nombre + " passed."
+      });
+    }
+    pasos.push({ linea: 1, fin: true, texto: "The outer " + c("for") + " ended: " + (porC ? "one number per subject." : "one number per student.") });
+    return pasos;
+  }
+
+  function elegirOrden7(valor) {
+    orden7 = valor;
+    elegido($("s7-orden"), valor);
+    escribir7();
+    $("s7-ejecucion").hidden = false;
+    traza7.reiniciar();
+  }
+
+  /* ---------- 8. Challenge: the subject with the lowest average ---------- */
+  Python.escribir($("reto-codigo"), [
+    "def lowest_subject(grades):",
+    "    averages = []",
+    "    for c in range(len(grades[0])):",
+    "        total = 0",
+    "        for r in range(▢):",
+    "            total = total + ▢",
+    "        averages.append(total / len(grades))",
+    "    return averages.index(min(averages))",
+    "print(subjects[lowest_subject(grades)])"
+  ], { huecos: ["reto-h1", "reto-h2"] });
+  var mReto = libreta("reto-matriz");
+  mReto.totales({ columnas: vacios(COLUMNAS), rotuloColumnas: "average" });
+  var tiemposReto = [];
+
+  var CASOS = [
+    { nombre: "The grade book: 4 students × 3 subjects", notas: NOTAS, cursos: CURSOS },
+    { nombre: "3 students × 4 subjects", notas: [[12, 15, 14, 9], [16, 11, 13, 10], [14, 17, 12, 8]], cursos: ["Math", "Eng", "Art", "Hist"] },
+    { nombre: "3 students × 2 subjects", notas: [[15, 11], [14, 12], [6, 18]], cursos: ["Math", "Eng"] }
+  ];
+  var RANGOS = {
+    len: function (n) { return n.length; },
+    len0: function (n) { return n[0].length; },
+    menos1: function (n) { return n.length - 1; }
+  };
+  function fuera(tipo) { var e = new Error(tipo); e.tipo = tipo; return e; }
+  function leer(lista, i) {
+    if (i < 0 || i >= lista.length) throw fuera("IndexError");
+    return lista[i];
+  }
+  var CELDAS = {
+    fc: function (n, f, col) { return leer(leer(n, f), col); },
+    cf: function (n, f, col) { return leer(leer(n, col), f); },
+    f: function (n, f) { leer(n, f); throw fuera("TypeError"); }
+  };
+  var PISTAS_RETO = {
+    cf: "grades[c][r] puts the column first, but in a matrix the first index is the row. As soon as c or r goes past the size of the grade book: IndexError.",
+    f: "grades[r] is a whole row, a list. A number plus a list gives TypeError: you need a single cell, with two indexes.",
+    len0: "len(grades[0]) counts the columns (the subjects), not the students. r goes through the rows: in the 3 × 4 grade book, r gets to 3 and that row doesn’t exist.",
+    menos1: "range(len(grades) - 1) skips the last student. In the third grade book, the 6 in Math isn’t added, and the lowest average changes."
+  };
+
+  function cursoMasBajo(notas, rango, celda) {
+    var promedios = [];
+    for (var col = 0; col < notas[0].length; col++) {
+      var suma = 0;
+      var hasta = rango(notas);
+      for (var f = 0; f < hasta; f++) suma += celda(notas, f, col);
+      promedios.push(suma / notas.length);
+    }
+    return promedios.indexOf(Math.min.apply(null, promedios));
+  }
+
+  function correrReto(rango, celda, caso) {
+    try {
+      return { res: caso.cursos[cursoMasBajo(caso.notas, RANGOS[rango], CELDAS[celda])] };
+    } catch (e) {
+      if (e.tipo) return { error: e.tipo };
+      throw e;
+    }
+  }
+
+  function limpiarReto() {
+    tiemposReto.forEach(clearTimeout);
+    tiemposReto = [];
+    limpiarMatriz(mReto);
+    mReto.totales({ columnas: vacios(COLUMNAS) });
+    $("reto-pruebas").hidden = true;
+    $("reto-pruebas").innerHTML = "";
+    Pasos.limpiarFeedback($("reto-fb"));
+  }
+
+  function marcadas() {
+    var r = document.querySelector('input[name="reto-rango"]:checked');
+    var k = document.querySelector('input[name="reto-celda"]:checked');
+    return { rango: r ? r.value : null, celda: k ? k.value : null };
+  }
+
+  function cambiarReto(e) {
+    var hueco = e.target.name === "reto-rango" ? $("reto-h1") : $("reto-h2");
+    hueco.textContent = e.target.nextElementSibling.textContent;
+    e.target.closest("fieldset").querySelectorAll(".opcion").forEach(function (o) {
+      o.classList.remove("opcion--correcta", "opcion--incorrecta");
+    });
+    limpiarReto();
+    var m = marcadas();
+    leccion.listoParaComprobar(!!(m.rango && m.celda));
+  }
+
+  function entrarReto(paso) {
+    paso.querySelectorAll('input[type="radio"]').forEach(function (r) { r.checked = false; r.disabled = false; });
+    paso.querySelectorAll(".opcion").forEach(function (o) { o.classList.remove("opcion--correcta", "opcion--incorrecta"); });
+    $("reto-h1").textContent = "?";
+    $("reto-h2").textContent = "?";
+    limpiarReto();
+  }
+
+  /* With the right answer, the grade book averages arrive at the bottom and the lowest one is marked */
+  function animarReto() {
+    var promedios = [];
+    for (var col = 0; col < COLUMNAS; col++) promedios.push(sumaColumna(col) / FILAS);
+    var menor = promedios.indexOf(Math.min.apply(null, promedios));
+    promedios.forEach(function (p, col) {
+      tiemposReto.push(setTimeout(function () {
+        mReto.marcarColumna(col);
+        mReto.total("columna", col, flotante(p), mReto.el);
+      }, espera(500 + 700 * col)));
+    });
+    tiemposReto.push(setTimeout(function () {
+      mReto.marcarColumna(menor);
+      mReto.marcarTotal("columna", menor);
+    }, espera(500 + 700 * COLUMNAS)));
+  }
+
+  function comprobarReto(paso) {
+    var m = marcadas();
+    if (!m.rango || !m.celda) return false;
+    limpiarReto();
+    var lista = $("reto-pruebas");
+    var todas = true;
+    var correctas = CASOS.map(function (caso) { return correrReto("len", "fc", caso).res; });
+    CASOS.forEach(function (caso, k) {
+      var r = correrReto(m.rango, m.celda, caso);
+      var bien = r.res === correctas[k];
+      if (!bien) todas = false;
+      var li = document.createElement("li");
+      if (!bien) li.className = "prueba--mal";
+      li.innerHTML = "<span>" + caso.nombre + "</span>" +
+        (r.error
+          ? '<span class="prueba__error">' + r.error + " ✗</span>"
+          : '<span class="prueba__res">Prints ' + r.res + (bien ? " ✓" : " ✗ (should be " + correctas[k] + ")") + "</span>");
+      lista.appendChild(li);
+    });
+    lista.hidden = false;
+
+    var opRango = paso.querySelector('input[name="reto-rango"]:checked').closest(".opcion");
+    var opCelda = paso.querySelector('input[name="reto-celda"]:checked').closest(".opcion");
+    if (todas) {
+      opRango.classList.add("opcion--correcta");
+      opCelda.classList.add("opcion--correcta");
+      paso.querySelectorAll('input[type="radio"]').forEach(function (r) { r.disabled = true; });
+      Pasos.feedback($("reto-fb"), "ok", "Exactly! r goes through every row and grades[r][c] takes one cell. In the grade book, Art has the lowest average: 12.0.");
+      animarReto();
+      return true;
+    }
+    if (m.celda !== "fc") {
+      opCelda.classList.add("opcion--incorrecta");
+      Pasos.feedback($("reto-fb"), "pista", PISTAS_RETO[m.celda]);
+    } else {
+      opRango.classList.add("opcion--incorrecta");
+      Pasos.feedback($("reto-fb"), "pista", PISTAS_RETO[m.rango]);
+    }
+    return false;
+  }
+
+  /* ---------- Summary ---------- */
+  Python.escribir($("resumen-codigo"), [
+    "for c in range(len(grades[0])):  # each column",
+    "    total = 0",
+    "    for r in range(len(grades)): # r runs, c fixed",
+    "        total = total + grades[r][c]",
+    "    print(total / len(grades))",
+    "row, col = highest(grades)       # where it is"
+  ]);
+
+  /* ---------- Connections ---------- */
+  var traza2 = Traza.crear({
+    codigo: $("s2-codigo"),
+    explicacion: $("s2-explicacion"),
+    consola: $("s2-consola"),
+    ejecutar: $("s2-ejecutar"),
+    reproducir: $("s2-reproducir"),
+    reiniciar: $("s2-reiniciar"),
+    generar: trazaPromedioFila,
+    intervalo: 1100,
+    alReiniciar: function () {
+      limpiarMatriz(m2);
+      m2.totales({ filas: vacios(FILAS) });
+      Pasos.limpiarFeedback($("s2-fb"));
+    },
+    alPaso: function (paso) {
+      if (paso.fin) { m2.dedos(null); m2.marcarFila(null); return; }
+      if (paso.f === undefined) return;
+      m2.dedos({ fila: paso.f });
+      if (paso.fila) m2.marcarFila(paso.f);
+      else if (paso.promedio === undefined) m2.marcarFila(null);
+      if (paso.promedio !== undefined) m2.total("fila", paso.f, paso.promedio);
+    },
+    alTerminar: function () {
+      Pasos.feedback($("s2-fb"), "ok", "Since grades[r] is a list, its average is sum(grades[r]) / len(grades[r]). Each one is now to the right of its row.");
+      leccion.desbloquear();
+    }
+  });
+
+  var traza3 = Traza.crear({
+    codigo: $("s3-codigo"),
+    explicacion: $("s3-explicacion"),
+    consola: $("s3-consola"),
+    ejecutar: $("s3-ejecutar"),
+    reproducir: $("s3-reproducir"),
+    reiniciar: $("s3-reiniciar"),
+    generar: trazaColumna,
+    intervalo: 1000,
+    alReiniciar: function () {
+      limpiarMatriz(m3);
+      m3.totales({ columnas: vacios(COLUMNAS) });
+      Caja.vaciar($("s3-c"));
+      Caja.vaciar($("s3-suma"));
+      if (respondida3) Pasos.limpiarFeedback($("s3-fb"));
+    },
+    alPaso: function (paso) {
+      if (paso.c !== undefined) {
+        m3.marcarFila(null);
+        m3.marcarColumna(1);
+        m3.dedos({ columna: 1 });
+        Caja.poner($("s3-c"), 1);
+      }
+      if (paso.f !== undefined) {
+        m3.dedos({ fila: paso.f });
+        m3.clases(function (i) { return i[1] === 1 && i[0] < paso.f ? "matriz__celda--hecha" : ""; });
+        if (paso.celda) m3.marcar([paso.f, 1]);
+        else m3.marcar(null);
+      }
+      if (paso.suma !== undefined) Caja.poner($("s3-suma"), paso.suma, paso.celda ? m3.valor([paso.f, 1]) : null);
+      if (paso.fin) { m3.marcar(null); m3.dedos({ fila: FILAS }); }
+      if (paso.total !== undefined) { m3.dedos(null); m3.total("columna", 1, paso.total); }
+    },
+    alTerminar: function () {
+      Pasos.feedback($("s3-fb"), "ok", "c stayed fixed at 1 and r went down from 0 to 3: that’s how you gather a column, one cell per round.");
+      leccion.desbloquear();
+    }
+  });
+
+  var traza4 = Traza.crear({
+    codigo: $("s4-codigo"),
+    explicacion: $("s4-explicacion"),
+    consola: $("s4-consola"),
+    ejecutar: $("s4-ejecutar"),
+    reproducir: $("s4-reproducir"),
+    saltar: $("s4-saltar"),
+    reiniciar: $("s4-reiniciar"),
+    generar: trazaPromedioColumna,
+    intervalo: 750,
+    intervaloSaltar: 220,
+    alReiniciar: function () {
+      limpiarMatriz(m4);
+      m4.totales({ columnas: vacios(COLUMNAS) });
+      Caja.vaciar($("s4-suma"));
+      Pasos.limpiarFeedback($("s4-fb"));
+    },
+    alPaso: function (paso) {
+      if (paso.fin) { m4.dedos(null); m4.marcar(null); m4.marcarColumna(null); m4.clases(null); return; }
+      if (paso.c === undefined) return;
+      m4.marcarColumna(paso.c);
+      m4.dedos({ columna: paso.c, fila: paso.f === undefined ? null : paso.f });
+      m4.clases(function (i) {
+        if (i[1] !== paso.c || paso.f === undefined) return "";
+        return i[0] < paso.f ? "matriz__celda--hecha" : "";
+      });
+      if (paso.celda) m4.marcar([paso.f, paso.c]);
+      else m4.marcar(null);
+      if (paso.suma !== undefined) Caja.poner($("s4-suma"), paso.suma, paso.celda ? m4.valor([paso.f, paso.c]) : null);
+      if (paso.promedio !== undefined) {
+        m4.clases(function (i) { return i[1] === paso.c ? "matriz__celda--hecha" : ""; });
+        m4.total("columna", paso.c, paso.promedio);
+      }
+    },
+    alTerminar: function () {
+      Pasos.feedback($("s4-fb"), "ok", "c outside picks the subject; r inside goes down its column. You divide by len(grades): one grade per student, 4.");
+      leccion.desbloquear();
+    }
+  });
+
+  var traza5 = Traza.crear({
+    codigo: $("s5-codigo"),
+    explicacion: $("s5-explicacion"),
+    consola: $("s5-consola"),
+    ejecutar: $("s5-ejecutar"),
+    reproducir: $("s5-reproducir"),
+    reiniciar: $("s5-reiniciar"),
+    generar: trazaTotal,
+    intervalo: 600,
+    alReiniciar: function () {
+      limpiarMatriz(m5);
+      if (version5 === "sum") m5.totales({ filas: vacios(FILAS), rotuloFilas: "sum(row)" });
+      else m5.totales({ filas: null });
+      Caja.vaciar($("s5-total"));
+      Pasos.limpiarFeedback($("s5-fb"));
+    },
+    alPaso: function (paso) {
+      if (paso.fin) { m5.dedos(null); m5.marcar(null); m5.marcarFila(null); return; }
+      if (paso.f === undefined) { if (paso.total !== undefined) Caja.poner($("s5-total"), paso.total); return; }
+      if (version5 === "dos") {
+        m5.dedos({ fila: paso.f, columna: paso.c === undefined ? null : paso.c });
+        m5.clases(function (i) {
+          var antes = i[0] < paso.f || (i[0] === paso.f && paso.c !== undefined && i[1] < paso.c);
+          return antes ? "matriz__celda--hecha" : "";
+        });
+        if (paso.celda) m5.marcar([paso.f, paso.c]);
+        else m5.marcar(null);
+        if (paso.total !== undefined) Caja.poner($("s5-total"), paso.total, m5.valor([paso.f, paso.c]));
+      } else {
+        m5.dedos({ fila: paso.f, nombres: { fila: "row" } });
+        m5.marcarFila(paso.f);
+        if (paso.suma !== undefined) {
+          var t = m5.total("fila", paso.f, paso.suma);
+          var f = paso.f;
+          var total = paso.total;
+          setTimeout(function () { Caja.poner($("s5-total"), total, t || m5.filaEl(f)); }, espera(450));
+        }
+      }
+    },
+    alTerminar: function () {
+      hechas5[version5] = true;
+      var fb = $("s5-fb");
+      var texto = version5 === "dos"
+        ? "All 12 cells, one at a time: 150."
+        : "sum(row) adds a whole row at once: 4 sums, and you get 150.";
+      if (hechas5.dos && hechas5.sum) {
+        Pasos.feedback(fb, "ok", texto + " Both give the same: sum does the job of the inner for.");
+        leccion.desbloquear();
+      } else {
+        Pasos.feedback(fb, "ok", texto + " Now try the other way.");
+      }
+    }
+  });
+
+  function quien6(paso) {
+    return function (i) {
+      if (paso.mejor && i[0] === paso.mejor[0] && i[1] === paso.mejor[1]) return "matriz__celda--ok";
+      if (paso.f === undefined) return paso.fin ? "matriz__celda--hecha" : "";
+      var antes = i[0] < paso.f || (i[0] === paso.f && paso.c !== undefined && (i[1] < paso.c || (i[1] === paso.c && paso.linea > 6)));
+      return antes ? "matriz__celda--hecha" : "";
+    };
+  }
+
+  var traza6 = Traza.crear({
+    codigo: $("s6-codigo"),
+    explicacion: $("s6-explicacion"),
+    consola: $("s6-consola"),
+    ejecutar: $("s6-ejecutar"),
+    reproducir: $("s6-reproducir"),
+    saltar: $("s6-saltar"),
+    reiniciar: $("s6-reiniciar"),
+    generar: trazaMasAlta,
+    intervalo: 650,
+    intervaloSaltar: 200,
+    alReiniciar: function () {
+      limpiarMatriz(m6);
+      ["s6-mf", "s6-mc", "s6-fila", "s6-col"].forEach(function (id) { Caja.vaciar($(id)); $(id).classList.remove("caja--fuera"); });
+      Pasos.limpiarFeedback($("s6-fb"));
+    },
+    alPaso: function (paso) {
+      m6.clases(quien6(paso));
+      if (paso.f !== undefined) m6.dedos({ fila: paso.f, columna: paso.c === undefined ? null : paso.c });
+      else if (paso.fin) m6.dedos(null);
+      if (paso.celda && paso.mf === undefined && paso.mc === undefined) m6.marcar([paso.f, paso.c]);
+      else m6.marcar(null);
+      if (paso.mf !== undefined) Caja.poner($("s6-mf"), paso.mf, paso.f !== undefined ? m6.filaEl(paso.f).querySelector(".matriz__indice--fila") : null);
+      if (paso.mc !== undefined) Caja.poner($("s6-mc"), paso.mc, paso.c !== undefined ? m6.el.querySelectorAll(".matriz__indice--columna")[paso.c] : null);
+      if (paso.vuelve) {
+        Caja.poner($("s6-fila"), paso.vuelve[0], $("s6-mf").querySelector(".caja__valor:not(.caja__valor--saliendo)"));
+        Caja.poner($("s6-col"), paso.vuelve[1], $("s6-mc").querySelector(".caja__valor:not(.caja__valor--saliendo)"));
+        $("s6-mf").classList.add("caja--fuera");
+        $("s6-mc").classList.add("caja--fuera");
+      }
+      if (paso.salida !== undefined) m6.marcar(paso.mejor);
+    },
+    alTerminar: function () {
+      Pasos.feedback($("s6-fb"), "ok", "highest kept where it is, not just how much it is: the row gives the student; the column, the subject. And grades[row][col] is the grade: 20.");
+      leccion.desbloquear();
+    }
+  });
+
+  var traza7 = Traza.crear({
+    codigo: $("s7-codigo"),
+    explicacion: $("s7-explicacion"),
+    consola: $("s7-consola"),
+    ejecutar: $("s7-ejecutar"),
+    reproducir: $("s7-reproducir"),
+    saltar: $("s7-saltar"),
+    reiniciar: $("s7-reiniciar"),
+    generar: trazaAprobados,
+    intervalo: 600,
+    intervaloSaltar: 200,
+    alReiniciar: function () {
+      limpiarMatriz(m7);
+      if (orden7) totales7();
+      Caja.vaciar($("s7-cuantos"));
+      Pasos.limpiarFeedback($("s7-fb"));
+    },
+    alPaso: function (paso) {
+      if (paso.fin) { m7.dedos(null); m7.marcar(null); m7.marcarFila(null); m7.marcarColumna(null); return; }
+      var porC = orden7 === "c";
+      if (porC) { m7.marcarColumna(paso.a); m7.marcarFila(null); }
+      else { m7.marcarFila(paso.a); m7.marcarColumna(null); }
+      var f = porC ? paso.b : paso.a;
+      var col = porC ? paso.a : paso.b;
+      var mapa = porC ? { columna: paso.a, fila: paso.b === undefined ? null : paso.b } : { fila: paso.a, columna: paso.b === undefined ? null : paso.b };
+      m7.dedos(mapa);
+      // Cells already checked: green if they pass, orange if not
+      m7.clases(function (i, v) {
+        var a = porC ? i[1] : i[0];
+        var b = porC ? i[0] : i[1];
+        var vista = a < paso.a || (a === paso.a && paso.b !== undefined && (b < paso.b || (b === paso.b && paso.cuantos !== undefined))) || (a === paso.a && paso.total !== undefined);
+        if (!vista) return "";
+        return aprueba(v) ? "matriz__celda--ok" : "matriz__celda--pista";
+      });
+      if (paso.celda && paso.cuantos === undefined) m7.marcar([f, col]);
+      else m7.marcar(null);
+      if (paso.cuantos !== undefined) Caja.poner($("s7-cuantos"), paso.cuantos);
+      if (paso.total !== undefined) m7.total(porC ? "columna" : "fila", paso.a, paso.total);
+    },
+    alTerminar: function () {
+      var fb = $("s7-fb");
+      if (orden7 === "c") {
+        hecho7 = true;
+        Pasos.feedback(fb, "ok", "That’s it! With for c outside, passed goes back to 0 for each subject: Math 2, Eng 3 and Art 3.");
+        leccion.desbloquear();
+      } else {
+        Pasos.feedback(fb, "pista", "You got 4 numbers, one per student: with for r outside, passed goes back to 0 for each row. Try for c outside.");
+        if (hecho7) leccion.desbloquear();
+      }
+    }
+  });
+
+  /* ---------- Events ---------- */
+  $("s1-filas").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { mirarFila(Number(b.getAttribute("data-f")), leccion); });
+  });
+  $("s3-elegir").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { responder3(b.getAttribute("data-valor")); });
+  });
+  $("s5-version").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { cambiarVersion5(b.getAttribute("data-valor")); });
+  });
+  $("s7-orden").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { elegirOrden7(b.getAttribute("data-valor")); });
+  });
+  document.querySelectorAll('#paso-reto input[type="radio"]').forEach(function (r) {
+    r.addEventListener("change", cambiarReto);
+  });
+
+  escribir5();
+  traza5.reiniciar();
+  empezar1();
+
+  var leccion = Pasos.iniciar({
+    alEntrar: {
+      "paso-promedio-fila": function () { traza2.detener(); },
+      "paso-columna": function () { traza3.detener(); },
+      "paso-promedio-columna": function () { traza4.detener(); },
+      "paso-total": function () { traza5.detener(); },
+      "paso-mas-alta": function () { traza6.detener(); },
+      "paso-aprobados": function () { traza7.detener(); },
+      "paso-reto": entrarReto
+    },
+    comprobar: { "paso-reto": comprobarReto }
+  });
+})();
+</script>
+</body>
+</html>
