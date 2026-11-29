@@ -75,7 +75,8 @@ async function revisar(p, w, h) {
           r.salidas.push(nombreDe(e) + " «" + (e.textContent || "").trim().slice(0, 30) + "» " + Math.round(be.left) + "–" + Math.round(be.right));
         }
         const cs = getComputedStyle(e);
-        if (e.children.length === 0 && cs.overflowX === "visible" && cs.display !== "inline" && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 3 &&
+        // .matriz__dedo: la flecha (::after) asoma a propósito por fuera de la ficha; no es texto que se sale
+        if (e.children.length === 0 && !e.classList.contains("matriz__dedo") && cs.overflowX === "visible" && cs.display !== "inline" && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 3 &&
             (cs.borderStyle !== "none" || cs.backgroundColor !== "rgba(0, 0, 0, 0)")) {
           r.salidas.push("texto fuera de " + nombreDe(e) + " «" + (e.textContent || "").trim().slice(0, 30) + "» " + e.scrollWidth + "/" + e.clientWidth);
         }

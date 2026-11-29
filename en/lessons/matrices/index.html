@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rows and columns · Learn to program</title>
+  <meta name="description" content="Interactive lesson: matrices in Python. A grade book of 4 students by 3 subjects, grades[r][c] (row first), len(grades) and len(grades[0]), what happens when you swap the order, walking it with two for loops, printing it as a table and walking it without indexes.">
+  <meta name="author" content="Moisés C.">
+  <link rel="stylesheet" href="../../../assets/css/base.css">
+  <style>
+    .fila-botones { display: flex; flex-wrap: wrap; gap: var(--esp-2); justify-content: center; margin-top: var(--esp-3); }
+    .fila-botones .btn { min-height: 2.75rem; padding: var(--esp-2) var(--esp-4); }
+    .explicacion { min-height: 3.2em; margin: var(--esp-3) 0 0; text-align: center; color: var(--color-texto-suave); }
+    .explicacion strong, .explicacion code { color: var(--color-texto); }
+    .resumen-linea { font-size: var(--texto-lg); font-weight: 600; text-align: center; margin: 0; }
+    .resumen-codigo { margin-top: var(--esp-5); }
+    .consola .consola__linea { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .consola__linea--error { color: var(--color-error); }
+    .consola__trozo { display: inline; }
+    /* A console that can fill up: it scrolls by itself and doesn't push the page */
+    .consola--larga { max-height: 9.5rem; overflow-y: auto; }
+
+    .expresion { flex-wrap: wrap; overflow-wrap: anywhere; margin-top: var(--esp-3); }
+    .expresion__final { padding: 0 0.4em; border-radius: var(--radio-sm); background: var(--color-azul-suave); color: var(--color-azul); white-space: pre; }
+    .expresion__nota { flex-basis: 100%; text-align: center; font-family: var(--fuente); font-size: var(--texto-sm); font-weight: 600; color: var(--color-texto-suave); }
+
+    /* A column that doesn't exist (IndexError): the red cell falls in the totals column,
+       which is as wide as its content; give it the width of a cell */
+    .matriz__fila > .matriz__celda--fuera { box-sizing: border-box; width: var(--c); }
+
+    /* A column in the code: the number in that place on each row */
+    .codigo .pieza-col { border-radius: 4px; background: rgba(80, 200, 130, 0.2); box-shadow: 0 0 0 2px #50c882; color: #b7f5cf; }
+
+    /* ---------- Choose (row, column, version, answer) ---------- */
+    .elegir { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--esp-2); margin-top: var(--esp-3); }
+    .elegir .btn { min-height: 2.5rem; padding: var(--esp-1) var(--esp-3); }
+    .elegir--codigo .btn { font-family: var(--fuente-codigo); white-space: pre; }
+    .elegir__titulo { flex-basis: 100%; margin: 0; text-align: center; font-size: var(--texto-sm); font-weight: 700; color: var(--color-texto-suave); }
+    .elegir .btn[aria-pressed="true"] { border-color: var(--color-azul); background: var(--color-azul-suave); color: var(--color-azul); }
+    .elegir--columna .btn[aria-pressed="true"] { border-color: var(--color-acento); background: var(--color-acento-suave); color: var(--color-acento); }
+    .elegir--en-linea .elegir__titulo { flex-basis: auto; min-width: 5.5rem; text-align: right; }
+    .elegir--en-linea + .elegir--en-linea { margin-top: var(--esp-2); }
+    .btn--visto::after { content: " ✓"; color: var(--color-ok); }
+
+    /* ---------- Sliders ---------- */
+    .control-slider { margin: var(--esp-3) 0 0; }
+    .control-slider label { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-3); font-weight: 600; }
+    .control-slider output { font-family: var(--fuente-codigo); font-weight: 700; color: var(--color-azul); }
+    .control-slider--columna output { color: var(--color-acento); }
+    .control-slider--columna input[type="range"] { accent-color: var(--color-acento); }
+
+    /* ---------- 2. Missions ---------- */
+    .misiones { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); }
+    .mision { flex: 1 1 9rem; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: var(--esp-2) var(--esp-3); border-radius: var(--radio); border: 2px dashed var(--color-borde); text-align: center; font-size: var(--texto-sm); }
+    .mision__texto { font-weight: 600; }
+    .mision__texto::before { content: "○ "; font-weight: 700; color: var(--color-texto-suave); }
+    .mision__respuesta { min-height: 1.4em; font-family: var(--fuente-codigo); font-weight: 700; color: var(--color-ok); white-space: nowrap; }
+    .mision--hecha { border-style: solid; border-color: var(--color-ok); background: var(--color-ok-suave); }
+    .mision--hecha .mision__texto::before { content: "✓ "; color: var(--color-ok); }
+    .mision--hecha { animation: aparecer var(--dur) var(--curva-rebote); }
+
+    /* ---------- Predict ---------- */
+    .rotulo-matriz { margin: 0 0 var(--esp-2); text-align: center; font-family: var(--fuente-codigo); font-weight: 700; color: var(--color-texto-suave); }
+    .predicciones { list-style: none; margin: var(--esp-4) 0 0; padding: 0; display: grid; gap: var(--esp-3); }
+    .prediccion { padding: var(--esp-3) var(--esp-4); border-radius: var(--radio); border: 2px solid var(--color-borde); transition: border-color var(--dur-rapida), background-color var(--dur-rapida); }
+    .prediccion--ok { border-color: var(--color-ok); background: var(--color-ok-suave); }
+    .prediccion__fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+    .prediccion__expr { font-family: var(--fuente-codigo); font-weight: 700; font-size: var(--texto-md); background: none; padding: 0; }
+    .prediccion__tarea { flex: 1 1 14rem; margin: 0; font-weight: 600; }
+    .prediccion .elegir { margin-top: 0; }
+    .prediccion .btn { min-width: 3.5rem; }
+    .prediccion .feedback { margin-top: var(--esp-3); padding: var(--esp-3); }
+    .prediccion .feedback code { white-space: pre-wrap; }
+    @media (min-width: 1024px) {
+      /* The matrix on the left and the questions on the right */
+      .tarjeta--lado { display: grid; grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr); gap: var(--esp-5); align-items: start; }
+      .tarjeta--lado .predicciones { margin-top: 0; }
+    }
+
+    /* ---------- print counter ---------- */
+    .marcador { display: flex; justify-content: center; margin: var(--esp-3) 0 0; }
+    .pastilla { display: inline-flex; align-items: center; gap: var(--esp-2); margin: 0; padding: 0.15rem var(--esp-4); border-radius: 999px; font-size: var(--texto-sm); font-weight: 700; background: var(--color-pista-suave); color: var(--color-pista); }
+    .pastilla strong { display: inline-block; min-width: 1.4em; font-family: var(--fuente-codigo); font-size: var(--texto-lg); text-align: center; }
+    .pastilla code { background: none; padding: 0; color: inherit; }
+    .pastilla--sube strong { animation: cuenta-sube 380ms var(--curva-rebote); }
+    @keyframes cuenta-sube { 40% { transform: scale(1.4); } }
+
+    /* ---------- Boxes for row and grade (without indexes) ---------- */
+    .cajas--dos { padding: var(--esp-3) 0 var(--esp-1); gap: var(--esp-3) var(--esp-6); align-items: end; }
+    .cajas--dos .caja__cuerpo { width: 4.8rem; height: 3.4rem; padding-bottom: var(--esp-2); }
+    .cajas--dos .caja__valor { font-size: var(--texto-lg); min-width: 2.2rem; padding: 0 var(--esp-2); }
+    /* Short boxes: short flaps, so they don't cross the value */
+    .cajas--dos .caja__cuerpo::before, .cajas--dos .caja__cuerpo::after { width: 1.8rem; }
+    .cajas--dos .caja--ancha .caja__cuerpo { width: 10.5rem; }
+    .cajas--dos .caja--ancha .caja__valor { max-width: 10rem; padding: 0 var(--esp-2); font-size: var(--texto-md); white-space: pre; }
+    .lab .cajas.cajas--dos { padding: var(--esp-3) 0 var(--esp-1); }
+
+    /* ---------- The matrix and its output, side by side ---------- */
+    .junto { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--esp-4); }
+    .junto__matriz { flex: 1.3 1 12rem; min-width: 0; }
+    .junto > .consola { flex: 1 1 13rem; min-width: 0; margin-top: 0; font-size: 0.9rem; }
+    .junto > .consola--larga { max-height: 13.5rem; }
+    .consola--larga .consola__titulo { position: sticky; top: calc(-1 * var(--esp-3)); margin-top: calc(-1 * var(--esp-3)); padding-top: var(--esp-3); background: var(--color-superficie); }
+    @media (min-width: 1024px) {
+      /* On desktop, the matrix and its output sit on the gray panel */
+      .consola--larga .consola__titulo { background: var(--color-superficie-2); }
+    }
+    .lab__visual > .junto + * { margin-top: var(--esp-3); }
+    .botones-traza .btn { min-height: 2.6rem; padding: var(--esp-2) 0.75rem; font-size: 0.95rem; }
+
+    /* ---------- Challenge ---------- */
+    .codigo .hueco { min-width: 3em; }
+    .lab__resultado > .reto-grupo:first-child .elegir { margin-top: 0; }
+    .elegir--codigo.elegir--en-linea .elegir__titulo { min-width: 2rem; }
+
+    @media (min-width: 1024px) {
+      /* The matrix code and the loops together: a bit smaller */
+      .lab .codigo--largo { font-size: 1rem; line-height: 1.5; }
+      .lab .codigo--largo .linea { min-height: 1.5em; }
+    }
+    @media (max-width: 480px) {
+      .elegir--en-linea .elegir__titulo { flex-basis: 100%; min-width: 0; text-align: center; }
+      .elegir .btn { padding: var(--esp-1) var(--esp-2); }
+      .elegir--codigo .btn { font-size: var(--texto-sm); }
+    }
+    /* Step 4: the matrix doesn't stretch to the end of the code (pasos.js does that so the output sits at
+       the bottom) and the console keeps, from the start, the room for what it prints (two lines): both can be
+       read and the message fits below */
+    @media (min-width: 1024px) { #paso-orden .lab__visual { min-height: 0 !important; } }
+    /* RETO-LAB */
+    /* Challenge: the panel of what you see doesn't stretch to the end of the code (pasos.js does that so the
+       output sits at the bottom): here the question and the message go below it and would end up under the
+       footer */
+    @media (min-width: 1024px) { #paso-reto .lab__visual { min-height: 0 !important; } }
+    /* On mobile, once it's right, the answer reads in the blanks and the table in the output (the code
+       already shows the matrix): the range buttons and the matrix hide, and the code drops the
+       height it kept for the longest option */
+    @media (max-width: 1023px) {
+      #paso-reto:has(#reto-fb.feedback--ok) .lab__principal > .elegir,
+      #paso-reto:has(#reto-fb.feedback--ok) #reto-matriz { display: none; }
+      #paso-reto:has(#reto-fb.feedback--ok) #reto-codigo { min-height: 0 !important; }
+      #paso-reto:has(#reto-fb.feedback--ok) .lab__visual { min-height: 0 !important; margin-bottom: var(--esp-2); }
+    }
+    /* Between 1024 and 1279 px, the three range options of each blank fit on one line */
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      #paso-reto .elegir--codigo .btn { padding: var(--esp-1) var(--esp-2); font-size: 0.9rem; }
+    }
+    /* /RETO-LAB */
+  </style>
+</head>
+<body>
+<div class="leccion" data-leccion="matrices">
+
+  <header class="leccion-cabecera">
+    <a class="leccion-cabecera__cerrar" href="../../index.html" aria-label="Leave the lesson">&times;</a>
+    <div class="barra-progreso" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100">
+      <div class="barra-progreso__relleno"></div>
+    </div>
+    <span class="leccion-cabecera__contador" aria-hidden="true"></span>
+  </header>
+
+  <main class="leccion-pasos">
+
+    <!-- 1. Intuition: one row per student, one column per subject -->
+    <section class="paso" id="paso-libreta" data-requiere aria-labelledby="h-libreta">
+      <span class="paso__etiqueta">Matrices 1/6 · Rows and columns</span>
+      <h1 class="paso__titulo" id="h-libreta">The grade book</h1>
+      <p>A list of lists of numbers is a <strong>matrix</strong>: a table. Here, one row per student and one column per subject. Tap a student, then a subject.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo" id="s1-codigo" aria-label="Code"></pre>
+          <div class="elegir elegir--en-linea" id="s1-filas" role="group" aria-label="Choose a row">
+            <p class="elegir__titulo">A row:</p>
+          </div>
+          <div class="elegir elegir--columna elegir--en-linea" id="s1-columnas" role="group" aria-label="Choose a column">
+            <p class="elegir__titulo">A column:</p>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div id="s1-matriz"></div>
+          <div class="expresion" id="s1-expresion" aria-live="polite"></div>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="s1-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. grades[r][c]: row first -->
+    <section class="paso" id="paso-celda" data-requiere aria-labelledby="h-celda">
+      <h2 class="paso__titulo" id="h-celda">Row first, then column</h2>
+      <p><code>grades[r][c]</code> is the grade of student <code>r</code> in subject <code>c</code>. Move the sliders and complete the three missions.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo" id="s2-codigo" aria-label="Code"></pre>
+          <div class="expresion" id="s2-expresion" aria-live="polite"></div>
+          <div class="control-slider">
+            <label for="s2-f"><span>Row <code>r</code> (student)</span> <output id="s2-f-valor" for="s2-f">0</output></label>
+            <input type="range" id="s2-f" min="0" max="3" step="1" value="0">
+          </div>
+          <div class="control-slider control-slider--columna">
+            <label for="s2-c"><span>Column <code>c</code> (subject)</span> <output id="s2-c-valor" for="s2-c">0</output></label>
+            <input type="range" id="s2-c" min="0" max="2" step="1" value="0">
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div id="s2-matriz"></div>
+        </div>
+        <div class="lab__resultado">
+          <ul class="misiones" id="s2-misiones">
+            <li class="mision" data-f="1" data-c="2"><span class="mision__texto">Luis in Art</span><span class="mision__respuesta"></span></li>
+            <li class="mision" data-f="2" data-c="0"><span class="mision__texto">Where is the 20?</span><span class="mision__respuesta"></span></li>
+            <li class="mision" data-f="3" data-c="1"><span class="mision__texto">Rosa in Eng</span><span class="mision__respuesta"></span></li>
+          </ul>
+          <div class="feedback" id="s2-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Predict: len of rows and of columns -->
+    <section class="paso" id="paso-contar" data-requiere aria-labelledby="h-contar">
+      <h2 class="paso__titulo" id="h-contar">How many rows and how many columns?</h2>
+      <p>Now the numbers are hidden: count them yourself, from 0. Remember that <code>grades[0]</code> is a whole row.</p>
+
+      <div class="tarjeta tarjeta--lado">
+        <div>
+          <p class="rotulo-matriz">grades</p>
+          <div id="s3-matriz"></div>
+        </div>
+        <ol class="predicciones" id="s3-predicciones">
+          <li class="prediccion">
+            <div class="prediccion__fila">
+              <code class="prediccion__expr">len(grades)</code>
+              <div class="elegir" role="group" aria-label="Answer for len(grades)">
+                <button type="button" class="btn btn-secundario" data-valor="12" aria-pressed="false">12</button>
+                <button type="button" class="btn btn-secundario" data-valor="4" aria-pressed="false">4</button>
+                <button type="button" class="btn btn-secundario" data-valor="3" aria-pressed="false">3</button>
+              </div>
+            </div>
+            <div class="feedback" role="status" aria-live="polite"></div>
+          </li>
+          <li class="prediccion">
+            <div class="prediccion__fila">
+              <code class="prediccion__expr">len(grades[0])</code>
+              <div class="elegir" role="group" aria-label="Answer for len(grades[0])">
+                <button type="button" class="btn btn-secundario" data-valor="14" aria-pressed="false">14</button>
+                <button type="button" class="btn btn-secundario" data-valor="4" aria-pressed="false">4</button>
+                <button type="button" class="btn btn-secundario" data-valor="3" aria-pressed="false">3</button>
+              </div>
+            </div>
+            <div class="feedback" role="status" aria-live="polite"></div>
+          </li>
+          <li class="prediccion">
+            <div class="prediccion__fila">
+              <code class="prediccion__expr">grades[3][0]</code>
+              <div class="elegir" role="group" aria-label="Answer for grades[3][0]">
+                <button type="button" class="btn btn-secundario" data-valor="10" aria-pressed="false">10</button>
+                <button type="button" class="btn btn-secundario" data-valor="6" aria-pressed="false">6</button>
+                <button type="button" class="btn btn-secundario" data-valor="error" aria-pressed="false">💥 Error</button>
+              </div>
+            </div>
+            <div class="feedback" role="status" aria-live="polite"></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 4. Order matters: grades[c][r] -->
+    <section class="paso" id="paso-orden" data-requiere aria-labelledby="h-orden">
+      <h2 class="paso__titulo" id="h-orden">What if I swap them?</h2>
+      <p>The grade book has 4 rows but only 3 columns. The second line writes <code>grades[c][r]</code>: choose a student and a subject, and run it.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo" id="s4-codigo" aria-label="Code"></pre>
+          <div class="control-slider">
+            <label for="s4-f"><span>Row <code>r</code> (student)</span> <output id="s4-f-valor" for="s4-f">3</output></label>
+            <input type="range" id="s4-f" min="0" max="3" step="1" value="2">
+          </div>
+          <div class="control-slider control-slider--columna">
+            <label for="s4-c"><span>Column <code>c</code> (subject)</span> <output id="s4-c-valor" for="s4-c">1</output></label>
+            <input type="range" id="s4-c" min="0" max="2" step="1" value="1">
+          </div>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="s4-ejecutar">▶ Run</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div id="s4-matriz"></div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="s4-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="s4-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Two for loops: the finger chips r and c -->
+    <section class="paso" id="paso-recorrer" data-requiere aria-labelledby="h-recorrer">
+      <h2 class="paso__titulo" id="h-recorrer">Two fingers that walk</h2>
+      <p>The outer <code>for</code> moves <code>r</code> along the rows; the inner one moves <code>c</code> along the columns. Run it and watch the finger chips.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo" id="s5-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="s5-explicacion" aria-live="polite"></p>
+          <div class="fila-botones botones-traza">
+            <button type="button" class="btn btn-secundario" id="s5-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="s5-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="s5-saltar">Next row ▸▸</button>
+            <button type="button" class="btn btn-secundario" id="s5-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="junto">
+            <div class="junto__matriz" id="s5-matriz"></div>
+            <div class="consola consola--larga" id="s5-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          </div>
+          <p class="marcador"><span class="pastilla" id="s5-cuenta"><code>print</code> ran <strong>0</strong> times</span></p>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="s5-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Print it as a table -->
+    <section class="paso" id="paso-tabla" data-requiere aria-labelledby="h-tabla">
+      <h2 class="paso__titulo" id="h-tabla">Like a table</h2>
+      <p>With <code>end=" "</code> the grades stay on the same line, and <code>print()</code> jumps to the next one. Where does that <code>print()</code> go? Try all three.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <div class="elegir" id="s6-elegir" role="group" aria-label="Where does the print() go?">
+            <button type="button" class="btn btn-secundario" data-valor="afuera" aria-pressed="true">At the end of the row</button>
+            <button type="button" class="btn btn-secundario" data-valor="adentro" aria-pressed="false">After each grade</button>
+            <button type="button" class="btn btn-secundario" data-valor="sin" aria-pressed="false">No print()</button>
+          </div>
+          <pre class="codigo" id="s6-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="s6-explicacion" aria-live="polite"></p>
+          <div class="fila-botones botones-traza">
+            <button type="button" class="btn btn-secundario" id="s6-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="s6-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="s6-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="junto">
+            <div class="junto__matriz" id="s6-matriz"></div>
+            <div class="consola consola--larga" id="s6-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="s6-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Without indexes -->
+    <section class="paso" id="paso-sin" data-requiere aria-labelledby="h-sin">
+      <h2 class="paso__titulo" id="h-sin">Without position numbers</h2>
+      <p>If you don't care <strong>where</strong> each grade is, walk the rows and their grades directly, without <code>range</code>. Run it.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo" id="s7-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="s7-explicacion" aria-live="polite"></p>
+          <div class="fila-botones botones-traza">
+            <button type="button" class="btn btn-secundario" id="s7-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="s7-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="s7-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="junto">
+            <div class="junto__matriz" id="s7-matriz"></div>
+            <div class="consola" id="s7-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          </div>
+          <div class="cajas cajas--dos" id="s7-cajas">
+            <div class="caja caja--ancha" id="s7-fila">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">row</code>
+            </div>
+            <div class="caja caja--acento" id="s7-nota">
+              <div class="caja__cuerpo"><span class="caja__valor caja__valor--vacia"></span></div>
+              <code class="caja__nombre">grade</code>
+            </div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="s7-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. With or without indexes? -->
+    <section class="paso" id="paso-cual" data-requiere aria-labelledby="h-cual">
+      <h2 class="paso__titulo" id="h-cual">Do you need the position?</h2>
+      <p>For each task: is <code>for row in grades</code> enough, or do you need <code>r</code> and <code>c</code>?</p>
+
+      <div class="tarjeta">
+        <ol class="predicciones" id="s8-predicciones">
+          <li class="prediccion">
+            <div class="prediccion__fila">
+              <p class="prediccion__tarea">Count how many grades are passing (11 or more).</p>
+              <div class="elegir" role="group" aria-label="Count passing grades">
+                <button type="button" class="btn btn-secundario" data-valor="sin" aria-pressed="false">Without indexes</button>
+                <button type="button" class="btn btn-secundario" data-valor="con" aria-pressed="false">With r and c</button>
+              </div>
+            </div>
+            <div class="feedback" role="status" aria-live="polite"></div>
+          </li>
+          <li class="prediccion">
+            <div class="prediccion__fila">
+              <p class="prediccion__tarea">Say which row and which column the 20 is in.</p>
+              <div class="elegir" role="group" aria-label="Where the 20 is">
+                <button type="button" class="btn btn-secundario" data-valor="sin" aria-pressed="false">Without indexes</button>
+                <button type="button" class="btn btn-secundario" data-valor="con" aria-pressed="false">With r and c</button>
+              </div>
+            </div>
+            <div class="feedback" role="status" aria-live="polite"></div>
+          </li>
+          <li class="prediccion">
+            <div class="prediccion__fila">
+              <p class="prediccion__tarea">Print “Eva: 20 in Math” with the names from the lists <code>students</code> and <code>subjects</code>.</p>
+              <div class="elegir" role="group" aria-label="Print with names">
+                <button type="button" class="btn btn-secundario" data-valor="sin" aria-pressed="false">Without indexes</button>
+                <button type="button" class="btn btn-secundario" data-valor="con" aria-pressed="false">With r and c</button>
+              </div>
+            </div>
+            <div class="feedback" role="status" aria-live="polite"></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 9. Challenge: a 3 × 5 grade book -->
+    <section class="paso" id="paso-reto" data-comprobar aria-labelledby="h-reto">
+      <span class="paso__etiqueta">Challenge</span>
+      <h2 class="paso__titulo" id="h-reto">A 3 × 5 grade book</h2>
+      <p>3 students, 5 quizzes. Fill in both <code>range</code> calls to print the whole table, and say how many times the inner <code>print</code> runs.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo codigo--partir" id="reto-codigo" aria-label="Code"></pre>
+          <div class="elegir elegir--codigo elegir--en-linea" id="reto-a" role="group" aria-label="First blank, the one for the rows">
+            <p class="elegir__titulo">1st</p>
+          </div>
+          <div class="elegir elegir--codigo elegir--columna elegir--en-linea" id="reto-b" role="group" aria-label="Second blank, the one for the columns">
+            <p class="elegir__titulo">2nd</p>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="junto">
+            <div class="junto__matriz" id="reto-matriz"></div>
+            <div class="consola" id="reto-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="reto-grupo">
+            <div class="elegir" id="reto-veces" role="group" aria-label="How many times does the inner print run?">
+              <p class="elegir__titulo">How many times does the inner <code>print</code> run?</p>
+              <button type="button" class="btn btn-secundario" data-valor="8" aria-pressed="false">8</button>
+              <button type="button" class="btn btn-secundario" data-valor="15" aria-pressed="false">15</button>
+              <button type="button" class="btn btn-secundario" data-valor="5" aria-pressed="false">5</button>
+              <button type="button" class="btn btn-secundario" data-valor="3" aria-pressed="false">3</button>
+            </div>
+          </div>
+          <div class="feedback" id="reto-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. Summary -->
+    <section class="paso" id="paso-resumen" aria-labelledby="h-resumen">
+      <div class="celebracion" aria-hidden="true">🎉</div>
+      <h2 class="paso__titulo" id="h-resumen" style="text-align:center">Lesson complete!</h2>
+      <div class="tarjeta">
+        <p class="resumen-linea">A matrix is a table: <code>grades[r][c]</code> goes to the row first, then to the column.</p>
+        <pre class="codigo resumen-codigo" id="resumen-codigo" aria-label="Summary in code"></pre>
+      </div>
+      <div class="fila-botones" id="resumen-botones">
+        <button type="button" class="btn btn-secundario" data-accion="reiniciar">↺ Repeat the lesson</button>
+        <a class="btn btn-secundario" href="build/index.html">Next: Building a matrix →</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="leccion-pie">
+    <div class="leccion-pie__interior">
+      <button type="button" class="btn btn-secundario" data-accion="atras">Back</button>
+      <button type="button" class="btn btn-primario" data-accion="continuar">Continue</button>
+    </div>
+  </footer>
+</div>
+
+<script src="../../../assets/js/progreso.js"></script>
+<script src="../../../assets/js/codigo.js"></script>
+<script src="../../../assets/js/caja.js"></script>
+<script src="../../../assets/js/traza.js"></script>
+<script src="../../../assets/js/python.js"></script>
+<script src="../../../assets/js/matriz.js"></script>
+<script src="../../../assets/js/pasos.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  function $(id) { return document.getElementById(id); }
+  function espera(ms) { return Pasos.reducirMovimiento ? 0 : ms; }
+  function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  var NOTAS = [[14, 9, 17], [11, 16, 8], [20, 12, 15], [6, 13, 10]];
+  var ALUMNOS = ["Ana", "Luis", "Eva", "Rosa"];
+  var CURSOS = ["Math", "Eng", "Art"];
+  var FILAS = NOTAS.length;
+  var COLS = NOTAS[0].length;
+
+  function copia(m) { return m.map(function (f) { return f.slice(); }); }
+  function fila(f) { return Matriz.texto(f); }
+
+  /* The grade book in the code, one row per line and the student in a comment */
+  function lineasNotas(m, nombres) {
+    var l = Matriz.codigo("grades", m);
+    if (!nombres) return l;
+    var largo = Math.max.apply(null, l.slice(1, m.length + 1).map(function (x) { return x.length; }));
+    for (var f = 0; f < m.length; f++) {
+      var x = l[f + 1];
+      while (x.length < largo) x += " ";
+      l[f + 1] = x + "   # " + nombres[f];
+    }
+    return l;
+  }
+
+  /* expresion(el, ["grades[2]", "[20, 12, 15]"], "note") : a → b → c, the last one highlighted */
+  function expresion(el, partes, nota) {
+    el.innerHTML = "";
+    partes.forEach(function (p, k) {
+      if (k > 0) {
+        var flecha = document.createElement("span");
+        flecha.className = "expresion__flecha";
+        flecha.setAttribute("aria-hidden", "true");
+        flecha.textContent = "→";
+        el.appendChild(flecha);
+      }
+      var s = document.createElement("span");
+      if (k === partes.length - 1) s.className = "expresion__final";
+      s.textContent = p;
+      el.appendChild(s);
+    });
+    if (nota) {
+      var n = document.createElement("span");
+      n.className = "expresion__nota";
+      n.textContent = nota;
+      el.appendChild(n);
+    }
+  }
+
+  /* What print prints: the line flies from wherever it is told */
+  function imprimir(consola, texto, desde, error) {
+    Codigo.agregar(consola, texto);
+    var linea = consola.lastElementChild;
+    if (error) linea.classList.add("consola__linea--error");
+    if (desde) Codigo.volar(desde, linea, texto, "vuelo--salida");
+    consola.scrollTop = consola.scrollHeight;
+  }
+
+  /* A console where print(…, end=" ") writes pieces on the same line */
+  function renglones(consola) {
+    var abierto = null;
+    return {
+      trozo: function (texto, desde) {
+        if (!abierto) {
+          Codigo.agregar(consola, "");
+          abierto = consola.lastElementChild;
+        }
+        var t = document.createElement("span");
+        t.className = "consola__trozo";
+        t.textContent = texto;
+        abierto.appendChild(t);
+        consola.scrollTop = consola.scrollHeight;
+        if (desde) Codigo.volar(desde, t, texto.trim(), "vuelo--salida");
+      },
+      salto: function () {
+        if (!abierto) Codigo.agregar(consola, "");
+        abierto = null;
+        consola.scrollTop = consola.scrollHeight;
+      },
+      limpiar: function () {
+        abierto = null;
+        Codigo.consola(consola, []);
+      }
+    };
+  }
+
+  function botones(contenedor, valores, alElegir, textoDe) {
+    valores.forEach(function (v) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-secundario";
+      b.setAttribute("data-valor", String(v));
+      b.setAttribute("aria-pressed", "false");
+      b.textContent = textoDe ? textoDe(v) : String(v);
+      b.addEventListener("click", function () { alElegir(v, b); });
+      contenedor.appendChild(b);
+    });
+  }
+
+  function presionar(contenedor, boton) {
+    contenedor.querySelectorAll("button[data-valor]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b === boton));
+    });
+  }
+
+  /* ---------- 1. The grade book ---------- */
+  var m1 = Matriz.crear($("s1-matriz"), copia(NOTAS), { nombre: "grades", rotulosFilas: ALUMNOS, rotulosColumnas: CURSOS, maximo: 2.7 });
+  var visto1 = { fila: false, columna: false };
+
+  function escribir1() { Python.escribir($("s1-codigo"), lineasNotas(NOTAS, ALUMNOS)); }
+
+  function quitarColumnaCodigo() {
+    $("s1-codigo").querySelectorAll(".pieza-col").forEach(function (p) { p.classList.remove("pieza-col"); });
+  }
+
+  function avisar1(leccion) {
+    var fb = $("s1-fb");
+    if (visto1.fila && visto1.columna) {
+      Pasos.feedback(fb, "ok", { html: "A <strong>row</strong> is a list: one line of the code. A <strong>column</strong> crosses all the rows: it's the number in the same place on every line." });
+      if (leccion) leccion.desbloquear();
+    } else if (visto1.fila) {
+      Pasos.feedback(fb, "pista", { html: "Each row is one line of the code: a list with one student's 3 grades. Now tap a subject." });
+    } else {
+      Pasos.feedback(fb, "pista", { html: "A subject isn't one line of the code: it's one grade from each row. Now tap a student." });
+    }
+  }
+
+  function elegirFila1(f, boton) {
+    presionar($("s1-filas"), boton);
+    presionar($("s1-columnas"), null);
+    boton.classList.add("btn--visto");
+    m1.marcarColumna(null);
+    m1.marcarFila(f);
+    quitarColumnaCodigo();
+    Codigo.marcar($("s1-codigo"), { activas: [f + 1] });
+    expresion($("s1-expresion"), ["grades[" + f + "]", fila(NOTAS[f])], "Row " + f + ": " + ALUMNOS[f] + "'s grades");
+    visto1.fila = true;
+    avisar1(leccion);
+  }
+
+  function elegirColumna1(c, boton) {
+    presionar($("s1-columnas"), boton);
+    presionar($("s1-filas"), null);
+    boton.classList.add("btn--visto");
+    m1.marcarFila(null);
+    m1.marcarColumna(c);
+    quitarColumnaCodigo();
+    var pre = $("s1-codigo");
+    var lineas = pre.querySelectorAll(".linea");
+    Codigo.marcar(pre, { activas: [1, 2, 3, 4] });
+    for (var f = 0; f < FILAS; f++) {
+      var nums = lineas[f + 1].querySelectorAll(".tk-numero");
+      if (nums[c]) nums[c].classList.add("pieza-col");
+    }
+    var col = NOTAS.map(function (r) { return r[c]; });
+    expresion($("s1-expresion"), ["Column " + c, col.join(", ")], "One grade from each student in " + CURSOS[c]);
+    visto1.columna = true;
+    avisar1(leccion);
+  }
+
+  botones($("s1-filas"), [0, 1, 2, 3], elegirFila1, function (f) { return ALUMNOS[f]; });
+  botones($("s1-columnas"), [0, 1, 2], elegirColumna1, function (c) { return CURSOS[c]; });
+
+  /* ---------- 2. grades[r][c] ---------- */
+  var m2 = Matriz.crear($("s2-matriz"), copia(NOTAS), { rotulosFilas: ALUMNOS, rotulosColumnas: CURSOS, reservarDedos: true, maximo: 2.7 });
+  var hechas2 = {};
+
+  function mostrar2(leccion) {
+    var f = Number($("s2-f").value);
+    var c = Number($("s2-c").value);
+    var v = NOTAS[f][c];
+    $("s2-f-valor").textContent = f + " · " + ALUMNOS[f];
+    $("s2-c-valor").textContent = c + " · " + CURSOS[c];
+    Python.escribir($("s2-codigo"), ["r = " + f + "   # " + ALUMNOS[f], "c = " + c + "   # " + CURSOS[c], "print(grades[r][c])"]);
+    Codigo.marcar($("s2-codigo"), { activas: [2] });
+    m2.dedos({ fila: f, columna: c });
+    m2.marcar([f, c]);
+    expresion($("s2-expresion"), ["grades[" + f + "][" + c + "]", fila(NOTAS[f]) + "[" + c + "]", String(v)], ALUMNOS[f] + " in " + CURSOS[c]);
+    if (!leccion) return;
+
+    var fb = $("s2-fb");
+    var misiones = $("s2-misiones").querySelectorAll(".mision");
+    var nueva = null;
+    misiones.forEach(function (li) {
+      if (Number(li.getAttribute("data-f")) === f && Number(li.getAttribute("data-c")) === c && !hechas2[f + "," + c]) {
+        hechas2[f + "," + c] = true;
+        li.classList.add("mision--hecha");
+        li.querySelector(".mision__respuesta").textContent = "grades[" + f + "][" + c + "] → " + v;
+        nueva = li;
+      }
+    });
+    var cuantas = Object.keys(hechas2).length;
+    if (cuantas === misiones.length) {
+      Pasos.feedback(fb, "ok", "All three! The first number picks the row (the student); the second, the column (the subject).");
+      leccion.desbloquear();
+    } else if (nueva) {
+      Pasos.feedback(fb, "ok", "That's it! " + (misiones.length - cuantas === 1 ? "One mission to go." : (misiones.length - cuantas) + " missions to go."));
+    }
+  }
+
+  /* ---------- 3. Predict ---------- */
+  var m3 = Matriz.crear($("s3-matriz"), copia(NOTAS), { indices: false, maximo: 2.7 });
+  var cuentas3 = [];
+  function contarFilas3() {
+    m3.clases(null);
+    cuentas3.forEach(clearTimeout);
+    cuentas3 = [];
+    for (var f = 0; f < FILAS; f++) {
+      (function (f) {
+        cuentas3.push(setTimeout(function () { m3.marcarFila(f); }, espera(f * 320)));
+      })(f);
+    }
+  }
+  var datos3 = [
+    {
+      correcta: "4",
+      ok: "Count the lists inside: 4 rows, one per student.",
+      pistas: {
+        "12": "12 is all the grades. But grades is a list of rows: how many rows does it have?",
+        "3": "3 is the number of grades of each student (the columns). len(grades) counts the rows."
+      },
+      marcar: contarFilas3
+    },
+    {
+      correcta: "3",
+      ok: "grades[0] is [14, 9, 17]: 3 grades, one per column.",
+      pistas: {
+        "14": "14 is grades[0][0], the first grade. len(grades[0]) counts how many grades row 0 has.",
+        "4": "4 is the number of rows. grades[0] is a single row: how many grades does it have?"
+      },
+      marcar: function () {
+        cuentas3.forEach(clearTimeout);
+        m3.marcarFila(0);
+        m3.clases(function (p) { return p[0] === 0 ? "matriz__celda--azul" : ""; });
+      }
+    },
+    {
+      correcta: "6",
+      ok: "Row 3 (the last one), column 0 (the first one): 6. Row first, then column.",
+      pistas: {
+        "10": "10 is in row 3, but in the last column. Column 0 is the first one.",
+        error: "There is a row 3: there are 4 rows, from 0 to 3. grades[0][3] would give an error, because there's no column 3."
+      },
+      marcar: function () {
+        m3.marcarFila(null);
+        m3.clases(null);
+        m3.marcar([3, 0]);
+      }
+    }
+  ];
+
+  function predicciones(filas, datos, alTerminar) {
+    var aciertos = datos.map(function () { return false; });
+    filas.forEach(function (li, k) {
+      var bs = li.querySelectorAll("button[data-valor]");
+      bs.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = datos[k];
+          var valor = btn.getAttribute("data-valor");
+          var acierta = valor === p.correcta;
+          bs.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+          var texto = acierta ? p.ok : p.pistas[valor];
+          Pasos.feedback(li.querySelector(".feedback"), acierta ? "ok" : "pista", typeof texto === "string" ? texto : { html: texto.html });
+          if (!acierta) return;
+          if (p.marcar) p.marcar();
+          li.classList.add("prediccion--ok");
+          bs.forEach(function (b) { b.disabled = true; });
+          aciertos[k] = true;
+          if (aciertos.every(Boolean)) alTerminar();
+        });
+      });
+    });
+  }
+
+  /* ---------- 4. grades[c][r] ---------- */
+  var m4 = Matriz.crear($("s4-matriz"), copia(NOTAS), { rotulosFilas: ALUMNOS, rotulosColumnas: CURSOS, maximo: 2.7 });
+  var corriendo4 = [];
+  var visto4 = { otra: false, error: false };
+
+  function lugar4() { return { f: Number($("s4-f").value), c: Number($("s4-c").value) }; }
+
+  function escribir4() {
+    var p = lugar4();
+    $("s4-f-valor").textContent = p.f + " · " + ALUMNOS[p.f];
+    $("s4-c-valor").textContent = p.c + " · " + CURSOS[p.c];
+    Python.escribir($("s4-codigo"), [
+      "r = " + p.f + "   # " + ALUMNOS[p.f],
+      "c = " + p.c + "   # " + CURSOS[p.c],
+      "print(grades[r][c])",
+      "print(grades[c][r])"
+    ]);
+  }
+
+  function cancelar4() {
+    corriendo4.forEach(clearTimeout);
+    corriendo4 = [];
+    $("s4-ejecutar").disabled = false;
+  }
+
+  function elegir4() {
+    cancelar4();
+    escribir4();
+    m4.marcar(null);
+    m4.clases(null);
+    Codigo.consola($("s4-consola"), []);
+  }
+
+  function ejecutar4(leccion) {
+    cancelar4();
+    escribir4();
+    var p = lugar4();
+    var pre = $("s4-codigo");
+    var consola = $("s4-consola");
+    Codigo.consola(consola, []);
+    m4.clases(null);
+    $("s4-ejecutar").disabled = true;
+    Pasos.limpiarFeedback($("s4-fb"));
+    Codigo.marcar(pre, { activas: [2] });
+    var d = m4.marcar([p.f, p.c]);
+    corriendo4.push(setTimeout(function () {
+      imprimir(consola, String(NOTAS[p.f][p.c]), d ? d.querySelector(".matriz__valor") : null);
+    }, espera(350)));
+    corriendo4.push(setTimeout(function () {
+      Codigo.marcar(pre, { activas: [3] });
+      m4.clases(function (fc) { return fc[0] === p.f && fc[1] === p.c ? "matriz__celda--ok" : ""; });
+      var otra = m4.marcar([p.c, p.f]);
+      var fb = $("s4-fb");
+      if (!otra) {
+        imprimir(consola, "IndexError: list index out of range", null, true);
+        visto4.error = true;
+        Pasos.feedback(fb, visto4.otra ? "ok" : "pista", { html: "<code>grades[" + p.c + "]</code> is " + ALUMNOS[p.c] + "'s row, which only has columns 0, 1 and 2: there's no column " + p.f + ". Python stops with <code>IndexError</code>." +
+          (visto4.otra ? "" : " Now try another student: sometimes there's no error, and that's worse.") });
+      } else if (p.f === p.c) {
+        imprimir(consola, String(NOTAS[p.c][p.f]), otra.querySelector(".matriz__valor"));
+        Pasos.feedback(fb, "pista", { html: "The same grade came out only because <code>r</code> and <code>c</code> are equal. Try different numbers." });
+      } else {
+        imprimir(consola, String(NOTAS[p.c][p.f]), otra.querySelector(".matriz__valor"));
+        m4.clases(function (fc) {
+          if (fc[0] === p.f && fc[1] === p.c) return "matriz__celda--ok";
+          return fc[0] === p.c && fc[1] === p.f ? "matriz__celda--mal" : "";
+        });
+        visto4.otra = true;
+        Pasos.feedback(fb, visto4.error ? "ok" : "pista", { html: "<code>grades[" + p.c + "][" + p.f + "]</code> is " + ALUMNOS[p.c] + "'s grade in " + CURSOS[p.f] + ": another grade, and Python doesn't warn you at all." +
+          (visto4.error ? "" : " Now try Rosa (<code>r = 3</code>).") });
+      }
+      $("s4-ejecutar").disabled = false;
+      if (visto4.otra && visto4.error) leccion.desbloquear();
+    }, espera(1300)));
+  }
+
+  /* ---------- 5. Two for loops with finger chips ---------- */
+  var m5 = Matriz.crear($("s5-matriz"), copia(NOTAS), { reservarDedos: true, maximo: 3 });
+  var hechas5 = {};
+  var cuenta5 = 0;
+  var LINEAS5 = [
+    "for r in range(len(grades)):",
+    "    for c in range(len(grades[0])):",
+    "        print(r, c, grades[r][c])"
+  ];
+
+  function ponerCuenta(el, n) {
+    var s = el.querySelector("strong");
+    s.textContent = String(n);
+    el.classList.remove("pastilla--sube");
+    void el.offsetWidth;
+    if (n) el.classList.add("pastilla--sube");
+    el.lastChild.textContent = n === 1 ? " time" : " times";
+  }
+
+  function trazaRecorrer() {
+    var pasos = [];
+    var n = 0;
+    for (var f = 0; f < FILAS; f++) {
+      pasos.push({
+        linea: 0, f: f, c: f === 0 ? null : COLS - 1, parada: true,
+        texto: f === 0
+          ? "<code>range(len(grades))</code> is <code>range(4)</code>: <code>r</code> starts at row 0."
+          : "Row " + (f - 1) + " is done: <code>r</code> moves to " + f + ". <code>c</code> is still 2, but it's about to start over."
+      });
+      for (var c = 0; c < COLS; c++) {
+        pasos.push({
+          linea: 1, f: f, c: c,
+          texto: c === 0
+            ? "<code>range(len(grades[0]))</code> is <code>range(3)</code>: <code>c</code> " + (f === 0 ? "starts at" : "goes back to") + " 0."
+            : "<code>c</code> moves to " + c + ", in the same row " + f + "."
+        });
+        n++;
+        pasos.push({
+          linea: 2, f: f, c: c, cuenta: n, salida: f + " " + c + " " + NOTAS[f][c],
+          texto: "It prints the row, the column and the grade: <code>grades[" + f + "][" + c + "]</code> is " + NOTAS[f][c] + "."
+        });
+      }
+    }
+    pasos.push({
+      linea: 0, f: FILAS - 1, c: COLS - 1, fin: true, flecha: true,
+      texto: "<code>range(4)</code> has no more numbers: both <code>for</code> loops end."
+    });
+    return pasos;
+  }
+
+  /* ---------- 6. Like a table ---------- */
+  var VERSIONES6 = {
+    afuera: ["for r in range(len(grades)):", "    for c in range(len(grades[0])):", "        print(grades[r][c], end=\" \")", "    print()"],
+    adentro: ["for r in range(len(grades)):", "    for c in range(len(grades[0])):", "        print(grades[r][c], end=\" \")", "        print()"],
+    sin: ["for r in range(len(grades)):", "    for c in range(len(grades[0])):", "        print(grades[r][c], end=\" \")"]
+  };
+  var version6 = "afuera";
+  var vistas6 = {};
+  var m6 = Matriz.crear($("s6-matriz"), copia(NOTAS), { reservarDedos: true, maximo: 3 });
+  var consola6 = renglones($("s6-consola"));
+  var hechas6 = {};
+
+  function trazaTabla() {
+    var pasos = [];
+    for (var f = 0; f < FILAS; f++) {
+      pasos.push({ linea: 0, f: f, c: f === 0 ? null : COLS - 1, texto: "<code>r</code> is " + f + ": " + ALUMNOS[f] + "'s row." });
+      for (var c = 0; c < COLS; c++) {
+        pasos.push({ linea: 1, f: f, c: c, texto: "<code>c</code> is " + c + "." });
+        pasos.push({ linea: 2, f: f, c: c, trozo: NOTAS[f][c] + " ", texto: "It prints " + NOTAS[f][c] + " and a space, <strong>without jumping</strong> to a new line." });
+        if (version6 === "adentro") pasos.push({ linea: 3, f: f, c: c, salto: true, texto: "<code>print()</code> is inside the <code>for</code> of <code>c</code>: it jumps to a new line after <strong>each grade</strong>." });
+      }
+      if (version6 === "afuera") pasos.push({ linea: 3, f: f, c: COLS - 1, salto: true, texto: "Row " + f + " is done: <code>print()</code> jumps to the next line." });
+    }
+    pasos.push({
+      linea: 0, f: FILAS - 1, c: COLS - 1, fin: true, flecha: true,
+      texto: version6 === "sin" ? "It's done, and it never jumped to a new line: all the grades ended up on a single line." : "No rows left: it's done."
+    });
+    return pasos;
+  }
+
+  function prepararVersion6(v) {
+    version6 = v;
+    $("s6-elegir").querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-valor") === v));
+    });
+    Python.escribir($("s6-codigo"), VERSIONES6[v]);
+  }
+
+  /* ---------- 7. Without indexes ---------- */
+  var m7 = Matriz.crear($("s7-matriz"), copia(NOTAS), { maximo: 2.8 });
+  var consola7 = renglones($("s7-consola"));
+  var LINEAS7 = ["for row in grades:", "    for grade in row:", "        print(grade, end=\" \")", "    print()"];
+
+  function trazaSin() {
+    var pasos = [];
+    for (var f = 0; f < FILAS; f++) {
+      pasos.push({ linea: 0, f: f, texto: f === 0
+        ? "<code>row</code> is the whole first list: <code>" + fila(NOTAS[f]) + "</code>. There's no position number at all."
+        : "<code>row</code> is now the next list: <code>" + fila(NOTAS[f]) + "</code>." });
+      for (var c = 0; c < COLS; c++) {
+        pasos.push({ linea: 1, f: f, c: c, texto: "<code>grade</code> is " + NOTAS[f][c] + ": the number itself, not its place." });
+        pasos.push({ linea: 2, f: f, c: c, trozo: NOTAS[f][c] + " ", texto: "It prints " + NOTAS[f][c] + " and a space." });
+      }
+      pasos.push({ linea: 3, f: f, salto: true, texto: "The row is done: <code>print()</code> jumps to a new line." });
+    }
+    pasos.push({ linea: 0, fin: true, flecha: true, texto: "No rows left: the same table, without <code>r</code> or <code>c</code>." });
+    return pasos;
+  }
+
+  /* ---------- 8. With or without indexes? ---------- */
+  var datos8 = [
+    {
+      correcta: "sin",
+      ok: { html: "Only the number matters, not where it is: <code>if grade &gt;= 11:</code>." },
+      pistas: { con: { html: "It would work, but you don't need it: to know if a grade is passing, <code>grade</code> is enough, wherever it is." } }
+    },
+    {
+      correcta: "con",
+      ok: { html: "To say where, you need <code>r</code> and <code>c</code>: <code>print(r, c)</code>." },
+      pistas: { sin: { html: "With <code>grade</code> you know you found a 20, but not in which row or which column: <code>r</code> and <code>c</code> tell you that." } }
+    },
+    {
+      correcta: "con",
+      ok: { html: "The names are in another list, at the same position: <code>students[r]</code>, <code>subjects[c]</code>." },
+      pistas: { sin: { html: "With <code>grade</code> you have the 20, but how do you know it's Eva's, in Math? You need its place: <code>students[r]</code>, <code>subjects[c]</code>." } }
+    }
+  ];
+
+  /* ---------- 9. Challenge ---------- */
+  var RETO = [[12, 15, 9, 18, 11], [7, 14, 16, 10, 13], [20, 8, 11, 17, 15]];
+  var OPC_RETO = ["len(grades)", "len(grades[0])", "len(grades) - 1"];
+  var VALOR_RETO = { "len(grades)": 3, "len(grades[0])": 5, "len(grades) - 1": 2 };
+  var mReto = Matriz.crear($("reto-matriz"), copia(RETO), { rotulosFilas: ["Ana", "Luis", "Eva"], maximo: 2.6 });
+  var reto = { a: null, b: null, veces: null };
+
+  /* The challenge code, with its two blanks (▢) */
+  function lineasReto() {
+    return Matriz.codigo("grades", RETO).concat([
+      "for r in range(▢):",
+      "    for c in range(▢):",
+      "        print(grades[r][c], end=\" \")",
+      "    print()"
+    ]);
+  }
+
+  function escribirReto() {
+    Python.escribir($("reto-codigo"), lineasReto(), { huecos: ["reto-h1", "reto-h2"] });
+    if (reto.a) $("reto-h1").textContent = reto.a;
+    if (reto.b) $("reto-h2").textContent = reto.b;
+  }
+
+  function limpiarReto() {
+    mReto.marcar(null);
+    mReto.clases(null);
+    Codigo.consola($("reto-consola"), []);
+    Codigo.limpiar($("reto-codigo"));
+    Pasos.limpiarFeedback($("reto-fb"));
+  }
+
+  function elegirReto(parte, valor, boton) {
+    reto[parte] = valor;
+    var grupo = { a: "reto-a", b: "reto-b", veces: "reto-veces" }[parte];
+    presionar($(grupo), boton);
+    escribirReto();
+    limpiarReto();
+    leccion.listoParaComprobar(!!(reto.a && reto.b && reto.veces));
+  }
+
+  function simular(filas, cols) {
+    var salida = [];
+    var hechas = [];
+    var veces = 0;
+    for (var f = 0; f < filas; f++) {
+      var linea = "";
+      for (var c = 0; c < cols; c++) {
+        if (f >= RETO.length || c >= RETO[f].length) {
+          if (linea) salida.push(linea);
+          return { salida: salida, hechas: hechas, veces: veces, error: [f, c] };
+        }
+        linea += RETO[f][c] + " ";
+        hechas.push(f + "," + c);
+        veces++;
+      }
+      salida.push(linea);
+    }
+    return { salida: salida, hechas: hechas, veces: veces, error: null };
+  }
+
+  function comprobarReto() {
+    if (!(reto.a && reto.b && reto.veces)) return false;
+    limpiarReto();
+    var r = simular(VALOR_RETO[reto.a], VALOR_RETO[reto.b]);
+    var consola = $("reto-consola");
+    Codigo.consola(consola, r.salida);
+    if (r.error) {
+      Codigo.agregar(consola, "IndexError: list index out of range");
+      consola.lastElementChild.classList.add("consola__linea--error");
+      mReto.marcar(r.error);
+      Codigo.marcar($("reto-codigo"), { activas: [7] });
+    }
+    mReto.clases(function (fc) { return r.hechas.indexOf(fc[0] + "," + fc[1]) !== -1 ? "matriz__celda--ok" : ""; });
+    var fb = $("reto-fb");
+    var bienA = reto.a === "len(grades)";
+    var bienB = reto.b === "len(grades[0])";
+    if (bienA && bienB && reto.veces === "15") {
+      Pasos.feedback(fb, "ok", { html: "Exactly! <code>r</code> walks the 3 rows and, in each one, <code>c</code> goes all the way around the 5 columns: 3 × 5 = 15 times." });
+      return true;
+    }
+    var msg;
+    if (reto.a === "len(grades[0])") {
+      msg = "<code>len(grades[0])</code> is 5: <code>r</code> reached 3, but there are only rows 0, 1 and 2. The first <code>range</code> counts the rows.";
+    } else if (reto.a === "len(grades) - 1") {
+      msg = "<code>range</code> already stops before the number: with <code>len(grades) - 1</code> the last row was skipped.";
+    } else if (reto.b === "len(grades)") {
+      msg = "No error, but columns 3 and 4 are missing: <code>len(grades)</code> is 3. The second <code>range</code> counts the columns.";
+    } else if (reto.b === "len(grades) - 1") {
+      msg = "Columns are missing: <code>c</code> only reached 1. The second <code>range</code> counts the grades in a row.";
+    } else {
+      msg = "Both <code>range</code> calls are right: look at the output, it's 3 rows of 5 grades. How many times did the <code>print</code> run?";
+    }
+    if (!(bienA && bienB) && reto.veces === "8") msg += " And careful: 3 + 5 isn't the count. For each row, the inner loop goes 5 rounds.";
+    Pasos.feedback(fb, "pista", { html: msg });
+    return false;
+  }
+
+  function entrarReto() {
+    limpiarReto();
+    escribirReto();
+  }
+
+  botones($("reto-a"), OPC_RETO, function (v, b) { elegirReto("a", v, b); });
+  botones($("reto-b"), OPC_RETO, function (v, b) { elegirReto("b", v, b); });
+  $("reto-veces").querySelectorAll("button[data-valor]").forEach(function (b) {
+    b.addEventListener("click", function () { elegirReto("veces", b.getAttribute("data-valor"), b); });
+  });
+
+  /* ---------- Summary ---------- */
+  Python.escribir($("resumen-codigo"), [
+    "grades[2][0]     # 20: row 2, column 0",
+    "len(grades)      # 4 rows",
+    "len(grades[0])   # 3 columns",
+    "for r in range(len(grades)):",
+    "    for c in range(len(grades[0])):",
+    "        print(grades[r][c], end=\" \")",
+    "    print()"
+  ]);
+
+  /* ---------- Connections ---------- */
+  $("s2-f").addEventListener("input", function () { mostrar2(leccion); });
+  $("s2-c").addEventListener("input", function () { mostrar2(leccion); });
+
+  predicciones(Array.prototype.slice.call(document.querySelectorAll("#s3-predicciones .prediccion")), datos3, function () {
+    m3.el.classList.remove("matriz--sin-indices");
+    m3.marcar(null);
+    m3.marcarFila(null);
+    m3.clases(null);
+    leccion.desbloquear();
+  });
+
+  $("s4-f").addEventListener("input", elegir4);
+  $("s4-c").addEventListener("input", elegir4);
+  $("s4-ejecutar").addEventListener("click", function () { ejecutar4(leccion); });
+
+  Python.escribir($("s5-codigo"), LINEAS5);
+  var traza5 = Traza.crear({
+    codigo: $("s5-codigo"),
+    explicacion: $("s5-explicacion"),
+    consola: $("s5-consola"),
+    ejecutar: $("s5-ejecutar"),
+    reproducir: $("s5-reproducir"),
+    saltar: $("s5-saltar"),
+    reiniciar: $("s5-reiniciar"),
+    generar: trazaRecorrer,
+    intervalo: 650,
+    alReiniciar: function () {
+      hechas5 = {};
+      cuenta5 = 0;
+      ponerCuenta($("s5-cuenta"), 0);
+      m5.clases(null);
+      m5.marcar(null);
+      m5.dedos(null);
+      Pasos.limpiarFeedback($("s5-fb"));
+    },
+    alPaso: function (paso) {
+      var consola = $("s5-consola");
+      consola.scrollTop = consola.scrollHeight;
+      m5.dedos({ fila: paso.f, columna: paso.c });
+      if (paso.fin) { m5.marcar(null); return; }
+      if (paso.linea === 0) { m5.marcar(null); m5.marcarFila(paso.f); return; }
+      m5.marcarFila(null);
+      m5.marcar([paso.f, paso.c]);
+      if (paso.cuenta) {
+        hechas5[paso.f + "," + paso.c] = true;
+        cuenta5 = paso.cuenta;
+        ponerCuenta($("s5-cuenta"), cuenta5);
+        m5.clases(function (fc) { return hechas5[fc[0] + "," + fc[1]] ? "matriz__celda--hecha" : ""; });
+      }
+    },
+    alTerminar: function () {
+      Pasos.feedback($("s5-fb"), "ok", { html: "The <code>print</code> ran 12 times: 4 rows × 3 columns. In each round of <code>r</code>, <code>c</code> went all the way around (0, 1, 2), like the minute hand, which goes all the way around once every hour." });
+      leccion.desbloquear();
+    }
+  });
+
+  var traza6 = Traza.crear({
+    codigo: $("s6-codigo"),
+    explicacion: $("s6-explicacion"),
+    ejecutar: $("s6-ejecutar"),
+    reproducir: $("s6-reproducir"),
+    reiniciar: $("s6-reiniciar"),
+    generar: trazaTabla,
+    intervalo: 380,
+    alReiniciar: function () {
+      hechas6 = {};
+      consola6.limpiar();
+      m6.clases(null);
+      m6.marcar(null);
+      m6.dedos(null);
+      Pasos.limpiarFeedback($("s6-fb"));
+    },
+    alPaso: function (paso) {
+      m6.dedos({ fila: paso.f, columna: paso.c });
+      if (paso.fin) { m6.marcar(null); return; }
+      if (paso.linea === 0) { m6.marcar(null); return; }
+      if (paso.salto) { consola6.salto(); return; }
+      m6.marcar([paso.f, paso.c]);
+      if (paso.trozo) {
+        consola6.trozo(paso.trozo, m6.valor([paso.f, paso.c]));
+        hechas6[paso.f + "," + paso.c] = true;
+        m6.clases(function (fc) { return hechas6[fc[0] + "," + fc[1]] ? "matriz__celda--hecha" : ""; });
+      }
+    },
+    alTerminar: function () {
+      vistas6[version6] = true;
+      var fb = $("s6-fb");
+      var faltan = ["afuera", "adentro", "sin"].filter(function (v) { return !vistas6[v]; }).length;
+      var resto = faltan ? (faltan === 1 ? " One more version to try." : " Try the other two.") : "";
+      if (version6 === "afuera") {
+        Pasos.feedback(fb, "ok", { html: "One line per row: <code>print()</code> goes at the end of each row, with the indentation of the <code>for</code> of <code>r</code>." + resto });
+        leccion.desbloquear();
+      } else if (version6 === "adentro") {
+        Pasos.feedback(fb, "pista", { html: "With the indentation of the <code>for</code> of <code>c</code>, <code>print()</code> jumps after <strong>each grade</strong>: one grade per line." + (vistas6.afuera ? "" : " Try “At the end of the row”.") });
+      } else {
+        Pasos.feedback(fb, "pista", { html: "Without <code>print()</code> nothing jumps to a new line: the 12 grades end up all in a row." + (vistas6.afuera ? "" : " Try “At the end of the row”.") });
+      }
+    }
+  });
+
+  $("s6-elegir").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      prepararVersion6(b.getAttribute("data-valor"));
+      traza6.reiniciar();
+    });
+  });
+
+  Python.escribir($("s7-codigo"), LINEAS7);
+  var traza7 = Traza.crear({
+    codigo: $("s7-codigo"),
+    explicacion: $("s7-explicacion"),
+    ejecutar: $("s7-ejecutar"),
+    reproducir: $("s7-reproducir"),
+    reiniciar: $("s7-reiniciar"),
+    generar: trazaSin,
+    intervalo: 420,
+    alReiniciar: function () {
+      consola7.limpiar();
+      m7.marcar(null);
+      m7.marcarFila(null);
+      Caja.vaciar($("s7-fila"));
+      Caja.vaciar($("s7-nota"));
+      Pasos.limpiarFeedback($("s7-fb"));
+    },
+    alPaso: function (paso) {
+      if (paso.fin) { m7.marcar(null); m7.marcarFila(null); return; }
+      if (paso.linea === 0) {
+        m7.marcar(null);
+        m7.marcarFila(paso.f);
+        Caja.poner($("s7-fila"), fila(NOTAS[paso.f]), m7.filaEl(paso.f));
+        return;
+      }
+      if (paso.salto) { consola7.salto(); return; }
+      m7.marcar([paso.f, paso.c]);
+      if (paso.linea === 1) Caja.poner($("s7-nota"), String(NOTAS[paso.f][paso.c]), m7.valor([paso.f, paso.c]));
+      if (paso.trozo) consola7.trozo(paso.trozo, $("s7-nota").querySelector(".caja__valor:not(.caja__valor--saliendo)"));
+    },
+    alTerminar: function () {
+      Pasos.feedback($("s7-fb"), "ok", { html: "The same table. <code>row</code> is each list and <code>grade</code> is each number: shorter, but you don't know which position you're at." });
+      leccion.desbloquear();
+    }
+  });
+
+  predicciones(Array.prototype.slice.call(document.querySelectorAll("#s8-predicciones .prediccion")), datos8, function () {
+    leccion.desbloquear();
+  });
+
+  // Starting state of each step
+  escribir1();
+  expresion($("s1-expresion"), ["grades", "4 rows × 3 columns"]);
+  mostrar2(null);
+  escribir4();
+  // The step 4 console keeps the room for its two lines (the longest one, the IndexError)
+  Codigo.reservarAlto($("s4-consola"), [["13", "IndexError: list index out of range"]], function (copia, e) { Codigo.consola(copia, e); });
+  prepararVersion6("afuera");
+  traza5.reiniciar();
+  traza6.reiniciar();
+  traza7.reiniciar();
+  escribirReto();
+  // On mobile the lines wrap: the code keeps the height of the longest option in each blank
+  Codigo.reservarAlto($("reto-codigo"), [[OPC_RETO[2], OPC_RETO[2]], [OPC_RETO[1], OPC_RETO[1]]], function (copia, e) {
+    Python.escribir(copia, lineasReto());
+    copia.querySelectorAll(".hueco").forEach(function (h, k) { h.textContent = e[k]; });
+  });
+
+  var leccion = Pasos.iniciar({
+    alEntrar: {
+      "paso-orden": function () { cancelar4(); },
+      "paso-recorrer": function () { traza5.detener(); },
+      "paso-tabla": function () { traza6.detener(); },
+      "paso-sin": function () { traza7.detener(); },
+      "paso-reto": entrarReto
+    },
+    comprobar: { "paso-reto": comprobarReto }
+  });
+})();
+</script>
+</body>
+</html>

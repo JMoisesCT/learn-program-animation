@@ -123,6 +123,28 @@
       .elegir .btn { padding: var(--esp-1) var(--esp-2); }
       .elegir--codigo .btn { font-size: var(--texto-sm); }
     }
+    /* Paso 4: la matriz no se estira hasta el final del código (pasos.js lo hace para que la salida quede
+       abajo) y la consola guarda desde el principio el lugar de lo que imprime (dos líneas): así se leen las
+       dos y el mensaje cabe debajo */
+    @media (min-width: 1024px) { #paso-orden .lab__visual { min-height: 0 !important; } }
+    /* RETO-LAB */
+    /* Reto: el panel de lo que se ve no se estira hasta el final del código (pasos.js lo hace para que la
+       salida quede abajo): aquí la pregunta y el mensaje van debajo y quedarían bajo el pie */
+    @media (min-width: 1024px) { #paso-reto .lab__visual { min-height: 0 !important; } }
+    /* En el móvil, al acertar, la respuesta ya se lee en los espacios en blanco y la tabla en la salida (el
+       código ya tiene la matriz): se esconden los botones de los range y la matriz, y el código suelta
+       el alto que guardaba para la opción más larga */
+    @media (max-width: 1023px) {
+      #paso-reto:has(#reto-fb.feedback--ok) .lab__principal > .elegir,
+      #paso-reto:has(#reto-fb.feedback--ok) #reto-matriz { display: none; }
+      #paso-reto:has(#reto-fb.feedback--ok) #reto-codigo { min-height: 0 !important; }
+      #paso-reto:has(#reto-fb.feedback--ok) .lab__visual { min-height: 0 !important; margin-bottom: var(--esp-2); }
+    }
+    /* Entre 1024 y 1279 px, los tres range de cada espacio en blanco caben en una fila */
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      #paso-reto .elegir--codigo .btn { padding: var(--esp-1) var(--esp-2); font-size: 0.9rem; }
+    }
+    /* /RETO-LAB */
   </style>
 </head>
 <body>
@@ -421,7 +443,7 @@
 
       <div class="tarjeta lab">
         <div class="lab__principal">
-          <pre class="codigo codigo--largo" id="reto-codigo" aria-label="Código"></pre>
+          <pre class="codigo codigo--largo codigo--partir" id="reto-codigo" aria-label="Código"></pre>
           <div class="elegir elegir--codigo elegir--en-linea" id="reto-a" role="group" aria-label="Primer espacio en blanco, el de las filas">
             <p class="elegir__titulo">1.º</p>
           </div>
@@ -971,13 +993,18 @@
   var mReto = Matriz.crear($("reto-matriz"), copia(RETO), { rotulosFilas: ["Ana", "Luis", "Eva"], maximo: 2.6 });
   var reto = { a: null, b: null, veces: null };
 
-  function escribirReto() {
-    Python.escribir($("reto-codigo"), Matriz.codigo("notas", RETO).concat([
+  /* El código del reto, con los dos espacios en blanco (▢) */
+  function lineasReto() {
+    return Matriz.codigo("notas", RETO).concat([
       "for f in range(▢):",
       "    for c in range(▢):",
       "        print(notas[f][c], end=\" \")",
       "    print()"
-    ]), { huecos: ["reto-h1", "reto-h2"] });
+    ]);
+  }
+
+  function escribirReto() {
+    Python.escribir($("reto-codigo"), lineasReto(), { huecos: ["reto-h1", "reto-h2"] });
     if (reto.a) $("reto-h1").textContent = reto.a;
     if (reto.b) $("reto-h2").textContent = reto.b;
   }
@@ -1231,11 +1258,18 @@
   expresion($("s1-expresion"), ["notas", "4 filas × 3 columnas"]);
   mostrar2(null);
   escribir4();
+  // La consola del paso 4 guarda el lugar de sus dos líneas (la más larga, el IndexError)
+  Codigo.reservarAlto($("s4-consola"), [["13", "IndexError: list index out of range"]], function (copia, e) { Codigo.consola(copia, e); });
   prepararVersion6("afuera");
   traza5.reiniciar();
   traza6.reiniciar();
   traza7.reiniciar();
   escribirReto();
+  // En el móvil las líneas se parten: el código guarda el alto de la opción más larga en cada espacio en blanco
+  Codigo.reservarAlto($("reto-codigo"), [[OPC_RETO[2], OPC_RETO[2]], [OPC_RETO[1], OPC_RETO[1]]], function (copia, e) {
+    Python.escribir(copia, lineasReto());
+    copia.querySelectorAll(".hueco").forEach(function (h, k) { h.textContent = e[k]; });
+  });
 
   var leccion = Pasos.iniciar({
     alEntrar: {

@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transforming a matrix · Learn to program</title>
+  <meta name="description" content="Interactive lesson: transforming a matrix in Python. Build a new matrix from another one, row by row: raise grades without going over 20 with min, add two matrices cell by cell, the mirror, the transpose (t[c][r] = m[r][c]) and rotating 90°.">
+  <meta name="author" content="Moisés C.">
+  <link rel="stylesheet" href="../../../../assets/css/base.css">
+  <style>
+    .fila-botones { display: flex; flex-wrap: wrap; gap: var(--esp-2); justify-content: center; margin-top: var(--esp-3); }
+    .fila-botones .btn { min-height: 2.75rem; padding: var(--esp-2) 0.8rem; font-size: 0.95rem; }
+    .explicacion { min-height: 3.2em; margin: var(--esp-3) 0 0; text-align: center; color: var(--color-texto-suave); }
+    .explicacion strong, .explicacion code { color: var(--color-texto); }
+    .resumen-linea { font-size: var(--texto-lg); font-weight: 600; text-align: center; margin: 0; }
+    .resumen-codigo { margin-top: var(--esp-4); }
+    .consola .consola__linea { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .consola__linea--error { color: var(--color-error); }
+    .lab__resultado .consola + .feedback { margin-top: var(--esp-3); }
+
+    /* Long code, a bit smaller so it fits with its buttons */
+    .codigo--largo { font-size: 0.95rem; line-height: 1.55; padding: var(--esp-3) 0; }
+    .codigo--largo .linea { min-height: 1.55em; }
+    .codigo .hueco { min-width: 2.6em; }
+    .codigo .linea--hecha { color: #9aa4b2; }
+    .codigo .linea--hecha span { color: inherit; }
+
+    /* ---------- Matrices side by side ---------- */
+    .mz { min-width: 0; width: 100%; }
+    .par { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--esp-2); }
+    .par--ancho-izq { grid-template-columns: minmax(0, 1.25fr) auto minmax(0, 1fr); }
+    .signo { align-self: center; font-family: var(--fuente-codigo); font-size: 1.7rem; font-weight: 700; line-height: 1; color: var(--color-texto-suave); }
+    .suma3 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--esp-1); }
+    .suma3 > .signo { margin-top: 3.4rem; }
+    .lab__visual .lista { padding-bottom: 0; }
+    .bajo { margin-top: var(--esp-3); }
+    .cadena { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.85fr) auto minmax(0, 1fr); align-items: center; gap: var(--esp-1); }
+    .cadena__fila { min-width: 0; }
+    .cadena__fila .lista { --lista-max: 2.4rem; }
+    .elegir--chico { gap: var(--esp-1); }
+    .elegir--chico .btn { padding-inline: var(--esp-2); font-size: var(--texto-xs); }
+    .rotulo-forma { margin: var(--esp-1) 0 0; text-align: center; font-size: var(--texto-xs); font-weight: 700; color: var(--color-texto-suave); }
+    .rotulo-forma strong { font-family: var(--fuente-codigo); color: var(--color-texto); }
+
+    /* Cells you can tap */
+    .matriz__celda.celda-tocable { cursor: pointer; border-radius: calc(var(--c) * 0.2); outline: none; }
+    .matriz__celda.celda-tocable:hover > .matriz__valor { box-shadow: 0 0 0 3px var(--color-azul-suave); }
+    .matriz__celda.celda-tocable:focus-visible > .matriz__valor { box-shadow: var(--foco); }
+    .matriz__celda--hecha.celda-tocable { cursor: default; }
+
+    /* A drawing: 1 is ink, 0 is paper */
+    .matriz__celda--tinta > .matriz__valor { border-color: #164aa8; background: var(--color-azul); color: #fff; }
+    .matriz__celda--papel > .matriz__valor { color: #9aa4b2; }
+    .lista__casilla--tinta > .lista__valor { border-color: #164aa8; background: var(--color-azul); color: #fff; }
+    .lista__casilla--mal > .lista__valor, .matriz__celda--mal > .matriz__valor { border-color: var(--color-error); background: #fdecea; color: var(--color-error); }
+
+    /* ---------- Expression of what happened ---------- */
+    .expresion { flex-wrap: wrap; overflow-wrap: anywhere; font-size: var(--texto-md); }
+    .expresion__final { padding: 0 0.4em; border-radius: var(--radio-sm); background: var(--color-azul-suave); color: var(--color-azul); white-space: pre; }
+    .expresion__final--mal { background: #fdecea; color: var(--color-error); }
+    .indicacion { margin: 0; text-align: center; color: var(--color-texto-suave); }
+    .contador { margin: var(--esp-3) 0 0; text-align: center; font-size: var(--texto-sm); color: var(--color-texto-suave); }
+    .contador strong { font-family: var(--fuente-codigo); color: var(--color-texto); }
+
+    /* ---------- Choose ---------- */
+    .elegir { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--esp-2); margin-top: var(--esp-3); }
+    .lab__visual > .elegir:first-child { margin: 0 0 var(--esp-3); }
+    .elegir .btn { min-height: 2.5rem; padding: var(--esp-1) var(--esp-3); font-family: var(--fuente-codigo); font-size: var(--texto-sm); }
+    .elegir--texto .btn { font-family: var(--fuente); }
+    .elegir__titulo { width: 100%; margin: 0; text-align: center; font-size: var(--texto-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-texto-suave); }
+    .btn--bien::after { content: " ✓"; color: var(--color-ok); }
+    .btn--mal::after { content: " ✗"; color: var(--color-error); }
+
+    /* ---------- Challenge ---------- */
+    .huecos { display: grid; gap: var(--esp-2); margin-top: var(--esp-3); }
+    .huecos .opciones { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; border: 0; padding: 0; }
+    .huecos legend { margin: 0 0 var(--esp-1); padding: 0; font-size: var(--texto-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-texto-suave); }
+    .huecos .opcion span { padding: var(--esp-2); font-size: var(--texto-xs); text-align: center; white-space: pre; }
+    .pruebas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-2); }
+    .pruebas[hidden] { display: none; }
+    .pruebas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-1) var(--esp-3); padding: var(--esp-2) var(--esp-3); border-radius: var(--radio-sm); background: var(--color-superficie-2); font-family: var(--fuente-codigo); font-size: var(--texto-xs); animation: aparecer var(--dur) ease both; }
+    .pruebas li:nth-child(2) { animation-delay: 150ms; }
+    .pruebas li:nth-child(3) { animation-delay: 300ms; }
+    .pruebas .prueba--mal { background: var(--color-pista-suave); }
+    .prueba__res { font-weight: 700; }
+    .pruebas + .feedback { margin-top: var(--esp-3); }
+
+    @media (min-width: 1024px) {
+      .lab .codigo--largo { font-size: 0.92rem; line-height: 1.45; }
+      .lab .codigo--largo .linea { min-height: 1.45em; }
+      .lab__resultado .consola { margin-top: 0; min-height: 3.4rem; padding: var(--esp-2) var(--esp-4); }
+      #paso-resumen .celebracion { font-size: 3rem; line-height: 1.1; }
+      #paso-resumen .paso__titulo { margin-block: var(--esp-2) var(--esp-3); }
+      #paso-resumen .tarjeta { padding-block: var(--esp-4); }
+      #paso-resumen .resumen-codigo { font-size: 0.88rem; }
+    }
+    /* Low desktop (e.g. 1366×657): everything a bit tighter so the step fits */
+    @media (min-width: 1024px) and (max-height: 720px) {
+      .paso:has(> .lab) { padding: var(--esp-4) var(--esp-5); }
+      .paso:has(> .lab) > .paso__intro { margin-bottom: var(--esp-3); }
+      .paso__intro p { line-height: 1.45; }
+      .lab .codigo--largo { font-size: 0.84rem; line-height: 1.34; padding: var(--esp-2) 0; }
+      .lab .codigo--largo .linea { min-height: 1.34em; }
+      .lab__visual { padding: var(--esp-3) var(--esp-4); }
+      .explicacion { margin-top: var(--esp-2); }
+      .fila-botones { margin-top: var(--esp-2); }
+      .fila-botones .btn, .elegir .btn { min-height: 2.3rem; padding-block: var(--esp-1); }
+      .lab__visual ~ .lab__resultado { margin-top: var(--esp-3); }
+      .feedback { padding: var(--esp-2) var(--esp-4); }
+      .matriz__nombre { margin-bottom: var(--esp-2); }
+      .lab__visual .lista { --lista-max: 2.5rem; padding-top: 0; }
+      .bajo { margin-top: var(--esp-2); }
+      .suma3 > .signo { margin-top: 2.6rem; }
+      .huecos { gap: var(--esp-1); margin-top: var(--esp-2); }
+      .huecos .opcion span { padding: var(--esp-1) var(--esp-2); }
+      .pruebas { gap: var(--esp-1); }
+      .pruebas li { padding: var(--esp-1) var(--esp-3); }
+      #paso-resumen .celebracion { font-size: 2.4rem; }
+      #paso-resumen .resumen-codigo { font-size: 0.8rem; line-height: 1.5; }
+    }
+    /* Narrow desktop: the right column is too narrow for three in a row; row goes below */
+    @media (min-width: 1024px) and (max-width: 1279.98px) {
+      .cadena { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+      .cadena__fila { order: 5; grid-column: 1 / -1; width: min(100%, 14rem); justify-self: center; }
+      .cadena__fila + .signo { display: none; }
+    }
+    @media (max-width: 600px) {
+      .par, .par--ancho-izq { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--esp-1); }
+      .par > .signo { transform: rotate(90deg); }
+      /* A matrix with its label: full width, so its cells don't shrink too much */
+      .par > div { width: 100%; }
+      .suma3 { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+      .suma3 > .signo { margin-top: 2.6rem; }
+      .suma3 > .signo--igual { grid-column: 1 / -1; margin: 0; justify-self: center; transform: rotate(90deg); }
+      .suma3 > .suma3__total { grid-column: 1 / -1; width: min(100%, 14rem); justify-self: center; }
+      .cadena { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+      .cadena > .signo { transform: rotate(90deg); }
+      .cadena__fila { width: min(100%, 14rem); }
+    }
+    @media (max-width: 480px) {
+      /* So the longest line fits without scrolling */
+      .codigo--largo { font-size: 0.68rem; }
+      .codigo--largo .linea { padding-left: 2.1rem; padding-right: var(--esp-2); }
+      .codigo--largo .linea::before { width: 1.5rem; }
+      .fila-botones .btn { padding: var(--esp-2) var(--esp-3); font-size: var(--texto-xs); }
+      .elegir { gap: var(--esp-1) var(--esp-2); }
+      .elegir .btn { padding: var(--esp-1) var(--esp-2); font-size: var(--texto-xs); }
+      .huecos .opcion span { font-size: 0.68rem; padding: var(--esp-2) var(--esp-1); }
+      .expresion { font-size: var(--texto-sm); }
+      /* The two with the longest line (min(grades[r][c] + 2, 20)) */
+      #p3-codigo, #resumen-codigo { font-size: 0.62rem; }
+    }
+    /* RETO-LAB */
+    /* Challenge: the visual panel doesn't stretch down to the end of the code (pasos.js does that so the
+       output lands at the bottom): here the tests and the message go below it and would end up under the
+       footer. When both are right, the answer already reads in the blanks of the code: the options hide, and on
+       mobile the tests and the message (a wrong answer's too) move up under the code, before the matrices */
+    @media (min-width: 1024px) { #paso-reto .lab__visual { min-height: 0 !important; } }
+    #paso-reto .huecos:has(.opcion--correcta):not(:has(.opcion--incorrecta)) { display: none; }
+    @media (max-width: 1023px) {
+      #paso-reto:has(#reto-pruebas:not([hidden])) .lab { display: flex; flex-direction: column; }
+      #paso-reto:has(#reto-pruebas:not([hidden])) .lab__visual { order: 1; min-height: 0 !important; margin-top: var(--esp-4); }
+      #paso-reto:has(#reto-pruebas:not([hidden])) .lab__resultado { margin-top: var(--esp-3); }
+    }
+    /* /RETO-LAB */
+  </style>
+</head>
+<body>
+<div class="leccion" data-leccion="matrices-transformar">
+
+  <header class="leccion-cabecera">
+    <a class="leccion-cabecera__cerrar" href="../../../index.html" aria-label="Leave the lesson">&times;</a>
+    <div class="barra-progreso" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100">
+      <div class="barra-progreso__relleno"></div>
+    </div>
+    <span class="leccion-cabecera__contador" aria-hidden="true"></span>
+  </header>
+
+  <main class="leccion-pasos">
+
+    <!-- 1. Intuition: another matrix, the same size -->
+    <section class="paso" id="paso-nueva" data-requiere aria-labelledby="t-nueva">
+      <span class="paso__etiqueta">Matrices 5/6 · Transforming a matrix</span>
+      <h1 class="paso__titulo" id="t-nueva">Two points for everyone</h1>
+      <p>The teacher gives <strong>2 points</strong> in each subject, but she wants to keep the original grade book. So she builds <strong>another one</strong>: <code>raised</code>. Tap each grade in <code>grades</code>.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <div class="expresion expresion--columna" id="p1-expr" aria-live="polite"></div>
+          <p class="contador" id="p1-contador"><strong>0</strong> of 9 grades</p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="p1-limpiar" hidden>↺ Start over</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="par par--ancho-izq">
+            <div class="mz" id="p1-notas"></div>
+            <span class="signo" aria-hidden="true">→</span>
+            <div class="mz" id="p1-nuevas"></div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="p1-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. In code: row by row -->
+    <section class="paso" id="paso-subir" data-requiere data-salida="arriba" aria-labelledby="t-subir">
+      <h2 class="paso__titulo" id="t-subir">Row by row, in code</h2>
+      <p>Like in Building a matrix: a new <code>row</code> in each outer round, one <code>.append()</code> per cell, and the full row goes into <code>raised</code>.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="p2-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="p2-explicacion" aria-live="polite"></p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="p2-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="p2-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="p2-saltar">Next row ▸▸</button>
+            <button type="button" class="btn btn-secundario" id="p2-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="cadena">
+            <div class="mz" id="p2-notas"></div>
+            <span class="signo" aria-hidden="true">→</span>
+            <div class="cadena__fila" id="p2-fila"></div>
+            <span class="signo" aria-hidden="true">→</span>
+            <div class="mz" id="p2-nuevas"></div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="p2-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="p2-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Never over 20 -->
+    <section class="paso" id="paso-tope" data-requiere aria-labelledby="t-tope">
+      <h2 class="paso__titulo" id="t-tope">Never over 20</h2>
+      <p>There is no 21 or 22: the highest grade is 20. What goes in the blank? Pick an option and see what comes out.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="p3-codigo" aria-label="Code"></pre>
+          <div class="elegir" id="p3-elegir" role="group" aria-label="What goes in the blank?">
+            <button type="button" class="btn btn-secundario" data-valor="max" aria-pressed="false">max(grades[r][c] + 2, 20)</button>
+            <button type="button" class="btn btn-secundario" data-valor="antes" aria-pressed="false">min(grades[r][c], 20) + 2</button>
+            <button type="button" class="btn btn-secundario" data-valor="min" aria-pressed="false">min(grades[r][c] + 2, 20)</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="par par--ancho-izq">
+            <div class="mz" id="p3-notas"></div>
+            <span class="signo" aria-hidden="true">→</span>
+            <div class="mz" id="p3-nuevas"></div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="p3-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="p3-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Adding two matrices cell by cell -->
+    <section class="paso" id="paso-sumar" data-requiere aria-labelledby="t-sumar">
+      <h2 class="paso__titulo" id="t-sumar">Midterm + final</h2>
+      <p>Each exam is worth up to 10. The grade in each subject is the sum of both, <strong>cell by cell</strong>: the one at <code>[r][c]</code> in one plus the one at <code>[r][c]</code> in the other.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="p4-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="p4-explicacion" aria-live="polite"></p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="p4-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="p4-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="p4-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="suma3">
+            <div class="mz" id="p4-parcial"></div>
+            <span class="signo" aria-hidden="true">+</span>
+            <div class="mz" id="p4-final"></div>
+            <span class="signo signo--igual" aria-hidden="true">=</span>
+            <div class="mz suma3__total" id="p4-total"></div>
+          </div>
+          <div class="bajo" id="p4-fila"></div>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="p4-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. What if they are not the same size? -->
+    <section class="paso" id="paso-tamano" data-requiere aria-labelledby="t-tamano">
+      <h2 class="paso__titulo" id="t-tamano">What if they’re not the same size?</h2>
+      <p>The same program, but <code>final</code> is missing something or has something extra. Pick a case and predict what happens.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <div class="elegir elegir--texto" id="p5-caso" role="group" aria-label="Which final?">
+            <button type="button" class="btn btn-secundario" data-valor="chica" aria-pressed="true">a 2 × 2 final</button>
+            <button type="button" class="btn btn-secundario" data-valor="grande" aria-pressed="false">a 3 × 3 final</button>
+          </div>
+          <pre class="codigo codigo--largo" id="p5-codigo" aria-label="Code"></pre>
+          <div class="elegir elegir--texto" id="p5-prediccion" role="group" aria-label="What happens?">
+            <button type="button" class="btn btn-secundario" data-valor="bien" aria-pressed="false">Works fine</button>
+            <button type="button" class="btn btn-secundario" data-valor="salta" aria-pressed="false">Works, but skips something</button>
+            <button type="button" class="btn btn-secundario" data-valor="error" aria-pressed="false">💥 Error</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="suma3">
+            <div class="mz" id="p5-parcial"></div>
+            <span class="signo" aria-hidden="true">+</span>
+            <div class="mz" id="p5-final"></div>
+            <span class="signo signo--igual" aria-hidden="true">=</span>
+            <div class="mz suma3__total" id="p5-total"></div>
+          </div>
+          <div class="bajo" id="p5-fila"></div>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="p5-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. The mirror -->
+    <section class="paso" id="paso-espejo" data-requiere aria-labelledby="t-espejo">
+      <h2 class="paso__titulo" id="t-espejo">The mirror</h2>
+      <p>This drawing is a matrix: 1 is ink and 0 is paper. To see it in a mirror, each row goes <strong>backwards</strong>: <code>c</code> goes from the last column to the first. Which <code>range</code> does that?</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="p6-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="p6-explicacion" aria-live="polite"></p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="p6-reiniciar" hidden>↺ Reset</button>
+            <button type="button" class="btn btn-secundario" id="p6-reproducir" aria-pressed="false">▶ Run all</button>
+            <button type="button" class="btn btn-secundario" id="p6-saltar">Next row ▸▸</button>
+            <button type="button" class="btn btn-secundario" id="p6-ejecutar">Run line ▸</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="elegir elegir--chico" id="p6-elegir" role="group" aria-label="What goes in the range?">
+            <button type="button" class="btn btn-secundario" data-valor="pasa" aria-pressed="false">len(m[r]), 0, -1</button>
+            <button type="button" class="btn btn-secundario" data-valor="bien" aria-pressed="false">len(m[r]) - 1, -1, -1</button>
+            <button type="button" class="btn btn-secundario" data-valor="corto" aria-pressed="false">len(m[r]) - 1, 0, -1</button>
+          </div>
+          <div class="cadena">
+            <div class="mz" id="p6-m"></div>
+            <span class="signo" aria-hidden="true">→</span>
+            <div class="cadena__fila" id="p6-fila"></div>
+            <span class="signo" aria-hidden="true">→</span>
+            <div class="mz" id="p6-espejo"></div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="p6-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. The transpose -->
+    <section class="paso" id="paso-transpuesta" data-requiere aria-labelledby="t-transpuesta">
+      <h2 class="paso__titulo" id="t-transpuesta">Rows become columns</h2>
+      <p>The <strong>transpose</strong> flips the table: rows become columns. <code>t</code> already has zeros: tap the cell where each grade lands.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="p7-codigo" aria-label="Code"></pre>
+          <p class="explicacion" id="p7-explicacion" aria-live="polite"></p>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="p7-limpiar" hidden>↺ Start over</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="par">
+            <div>
+              <div class="mz" id="p7-m"></div>
+              <p class="rotulo-forma"><strong>2 × 3</strong>: 2 rows, 3 columns</p>
+            </div>
+            <span class="signo" aria-hidden="true">→</span>
+            <div>
+              <div class="mz" id="p7-t"></div>
+              <p class="rotulo-forma"><strong>3 × 2</strong>: 3 rows, 2 columns</p>
+            </div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="consola" id="p7-consola" aria-live="polite"><span class="consola__titulo">Output</span></div>
+          <div class="feedback" id="p7-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Rotate 90° -->
+    <section class="paso" id="paso-girar" data-requiere aria-labelledby="t-girar">
+      <h2 class="paso__titulo" id="t-girar">Rotate the drawing</h2>
+      <p>With <code>transpose</code> and <code>mirror</code> (what you just did, as functions that return a new matrix) you can <strong>rotate</strong>. Make the F look like the target.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo" id="p8-codigo" aria-label="Code"></pre>
+          <div class="fila-botones">
+            <button type="button" class="btn btn-secundario" id="p8-transpuesta"><code>d = transpose(d)</code></button>
+            <button type="button" class="btn btn-secundario" id="p8-espejo"><code>d = mirror(d)</code></button>
+            <button type="button" class="btn btn-secundario" id="p8-limpiar">↺ The F again</button>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="par">
+            <div>
+              <div class="mz" id="p8-d"></div>
+              <p class="rotulo-forma" id="p8-forma"><strong>4 × 3</strong></p>
+            </div>
+            <span class="signo" aria-hidden="true">⇢</span>
+            <div>
+              <div class="mz" id="p8-objetivo"></div>
+              <p class="rotulo-forma"><strong>3 × 4</strong>: rotated to the right</p>
+            </div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <div class="feedback" id="p8-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Challenge: complete the transpose -->
+    <section class="paso" id="paso-reto" data-comprobar aria-labelledby="t-reto">
+      <span class="paso__etiqueta">Challenge</span>
+      <h2 class="paso__titulo" id="t-reto">Complete the transpose</h2>
+      <p>Fill in the two blanks. When you check, the function is tested with three matrices.</p>
+
+      <div class="tarjeta lab">
+        <div class="lab__principal">
+          <pre class="codigo codigo--largo" id="reto-codigo" aria-label="Code"></pre>
+          <div class="huecos">
+            <fieldset class="opciones opciones--codigo" id="reto-a">
+              <legend>Blank 1: how many rows t has</legend>
+              <label class="opcion"><input type="radio" name="reto-a" value="filas"><span>len(m)</span></label>
+              <label class="opcion"><input type="radio" name="reto-a" value="columnas"><span>len(m[0])</span></label>
+              <label class="opcion"><input type="radio" name="reto-a" value="t"><span>len(t)</span></label>
+            </fieldset>
+            <fieldset class="opciones opciones--codigo" id="reto-b">
+              <legend>Blank 2: which cell of t it goes to</legend>
+              <label class="opcion"><input type="radio" name="reto-b" value="fc"><span>t[r][c]</span></label>
+              <label class="opcion"><input type="radio" name="reto-b" value="mcf"><span>m[c][r]</span></label>
+              <label class="opcion"><input type="radio" name="reto-b" value="cf"><span>t[c][r]</span></label>
+            </fieldset>
+          </div>
+        </div>
+        <div class="lab__visual">
+          <div class="par">
+            <div class="mz" id="reto-m"></div>
+            <span class="signo" aria-hidden="true">→</span>
+            <div class="mz" id="reto-t"></div>
+          </div>
+        </div>
+        <div class="lab__resultado">
+          <ol class="pruebas" id="reto-pruebas" hidden></ol>
+          <div class="feedback" id="reto-fb" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. Summary -->
+    <section class="paso" id="paso-resumen" aria-labelledby="t-resumen">
+      <div class="celebracion" aria-hidden="true">🎉</div>
+      <h2 class="paso__titulo" id="t-resumen" style="text-align:center">Lesson complete!</h2>
+      <div class="tarjeta">
+        <p class="resumen-linea">To transform a matrix, you build another one, row by row: each new cell comes from a cell of the old one.</p>
+        <pre class="codigo codigo--largo resumen-codigo" id="resumen-codigo" aria-label="Summary in code"></pre>
+      </div>
+      <div class="fila-botones">
+        <button type="button" class="btn btn-secundario" data-accion="reiniciar">↺ Repeat the lesson</button>
+        <a class="btn btn-secundario" href="../project/index.html">Next: Project: the movie theater →</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="leccion-pie">
+    <div class="leccion-pie__interior">
+      <button type="button" class="btn btn-secundario" data-accion="atras">Back</button>
+      <button type="button" class="btn btn-primario" data-accion="continuar">Continue</button>
+    </div>
+  </footer>
+</div>
+
+<script src="../../../../assets/js/progreso.js"></script>
+<script src="../../../../assets/js/codigo.js"></script>
+<script src="../../../../assets/js/python.js"></script>
+<script src="../../../../assets/js/mensaje-error.js"></script>
+<script src="../../../../assets/js/traza.js"></script>
+<script src="../../../../assets/js/lista.js"></script>
+<script src="../../../../assets/js/matriz.js"></script>
+<script src="../../../../assets/js/opciones-codigo.js"></script>
+<script src="../../../../assets/js/pasos.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  function $(id) { return document.getElementById(id); }
+  function espera(ms) { return Pasos.reducirMovimiento ? 0 : ms; }
+  function copia(m) { return m.map(function (f) { return f.slice(); }); }
+  function llena(filas, columnas, v) {
+    var m = [];
+    for (var f = 0; f < filas; f++) {
+      var fila = [];
+      for (var c = 0; c < columnas; c++) fila.push(v);
+      m.push(fila);
+    }
+    return m;
+  }
+  function iguales(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function forma(m) { return m.length + " × " + (m.length ? m[0].length : 0); }
+  function esc(t) { return Python.escapar(t); }
+
+  // On a low desktop (1366×657), smaller cells so the step fits
+  var BAJO = window.matchMedia && window.matchMedia("(min-width: 1024px) and (max-height: 720px)").matches;
+  var GRANDE = BAJO ? 2.25 : 2.8;
+  var CHICA = BAJO ? 1.9 : 2.3;
+
+  /* The cells of a matrix you can tap (mouse, finger or keyboard) */
+  function tocables(mz, etiqueta, alTocar) {
+    mz.el.removeAttribute("aria-hidden");
+    mz.el.querySelectorAll(".matriz__fila:not(.matriz__fila--fuera) .matriz__celda").forEach(function (d) {
+      var f = Number(d.getAttribute("data-f"));
+      var c = Number(d.getAttribute("data-c"));
+      d.classList.add("celda-tocable");
+      d.setAttribute("role", "button");
+      d.setAttribute("tabindex", "0");
+      d.setAttribute("aria-label", etiqueta(f, c));
+    });
+    if (mz.el._tocable) return;
+    mz.el._tocable = true;
+    function tocar(e) {
+      var d = e.target.closest(".celda-tocable");
+      if (!d) return;
+      e.preventDefault();
+      alTocar([Number(d.getAttribute("data-f")), Number(d.getAttribute("data-c"))], d);
+    }
+    mz.el.addEventListener("click", tocar);
+    mz.el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") tocar(e);
+    });
+  }
+
+  /* A drawing of 1s and 0s: the ink in blue */
+  function tinta(mz) {
+    mz.clases(function (p, v) { return v === 1 ? "matriz__celda--tinta" : v === 0 ? "matriz__celda--papel" : ""; });
+  }
+  function tintaLista(l) {
+    l.clases(function (i, v) { return v === 1 ? "lista__casilla--tinta" : ""; });
+  }
+
+  var NOTAS = [[14, 9, 18], [11, 19, 8], [20, 12, 15]];
+  var ALUMNOS = ["Ana", "Luis", "Eva"];
+  var CURSOS = ["Math", "Eng", "Art"];
+
+  /* ---------- 1. Two points for everyone ---------- */
+  var notas1 = Matriz.crear($("p1-notas"), copia(NOTAS), { nombre: "grades", rotulosFilas: ALUMNOS, rotulosColumnas: CURSOS, maximo: GRANDE });
+  var nuevas1 = Matriz.crear($("p1-nuevas"), llena(3, 3, ""), { nombre: "raised", rotulosColumnas: CURSOS, comillas: false, maximo: GRANDE });
+  var hechas1 = {};
+
+  function mostrar1(f, c) {
+    var v = NOTAS[f][c] + 2;
+    $("p1-expr").innerHTML =
+      "<span>grades[" + f + "][" + c + "] + 2</span><span class=\"expresion__flecha\" aria-hidden=\"true\">↓</span>" +
+      "<span>" + NOTAS[f][c] + " + 2</span><span class=\"expresion__flecha\" aria-hidden=\"true\">↓</span>" +
+      "<span class=\"expresion__final" + (v > 20 ? " expresion__final--mal" : "") + "\">raised[" + f + "][" + c + "] = " + v + "</span>";
+  }
+
+  function limpiar1() {
+    hechas1 = {};
+    notas1.clases(null);
+    notas1.marcar(null);
+    nuevas1.valores(llena(3, 3, ""));
+    $("p1-expr").innerHTML = "<span class=\"indicacion\">Tap a grade in <code>grades</code>: it goes to the <strong>same cell</strong> of <code>raised</code>, with 2 more points.</span>";
+    $("p1-contador").innerHTML = "<strong>0</strong> of 9 grades";
+    $("p1-limpiar").hidden = true;
+    Pasos.limpiarFeedback($("p1-fb"));
+    tocables(notas1, function (f, c) { return "grades[" + f + "][" + c + "], " + NOTAS[f][c] + ", " + ALUMNOS[f] + " in " + CURSOS[c]; }, tocar1);
+  }
+
+  function tocar1(p) {
+    var clave = p[0] + "," + p[1];
+    var fb = $("p1-fb");
+    var v = NOTAS[p[0]][p[1]] + 2;
+    mostrar1(p[0], p[1]);
+    if (hechas1[clave]) {
+      Pasos.feedback(fb, "pista", "You already moved that one. Tap a grade that isn’t gray.");
+      return;
+    }
+    hechas1[clave] = true;
+    notas1.marcar(null);
+    nuevas1.cambiar(p, v, notas1.valor(p));
+    notas1.clases(function (q) { return hechas1[q[0] + "," + q[1]] ? "matriz__celda--hecha" : ""; });
+    nuevas1.clases(function (q, x) { return x !== "" && x > 20 ? "matriz__celda--mal" : ""; });
+    var n = Object.keys(hechas1).length;
+    $("p1-contador").innerHTML = "<strong>" + n + "</strong> of 9 grades";
+    $("p1-limpiar").hidden = false;
+    if (n === 9) {
+      Pasos.feedback(fb, "ok", { html: "<code>raised</code> is <strong>another</strong> matrix, the same size: each grade went to the same cell <code>[r][c]</code>, with 2 more points, and <code>grades</code> stayed the same. But two grades are in red…" });
+      leccion.desbloquear();
+    } else if (v > 20) {
+      Pasos.feedback(fb, "pista", { html: NOTAS[p[0]][p[1]] + " + 2 is <strong>" + v + "</strong>: that’s over 20! Keep going for now; we’ll fix it soon." });
+    } else {
+      Pasos.feedback(fb, "ok", { html: ALUMNOS[p[0]] + "’s grade in " + CURSOS[p[1]] + " went to <code>raised[" + p[0] + "][" + p[1] + "]</code>: the same place. " + (9 - n) + " to go." });
+    }
+  }
+
+  /* ---------- 2. Row by row, in code ---------- */
+  var COD2 = Matriz.codigo("grades", NOTAS).concat([
+    "raised = []",
+    "for r in range(len(grades)):",
+    "    row = []",
+    "    for c in range(len(grades[r])):",
+    "        row.append(grades[r][c] + 2)",
+    "    raised.append(row)",
+    "print(raised)"
+  ]);
+  Python.escribir($("p2-codigo"), COD2);
+  var notas2 = Matriz.crear($("p2-notas"), copia(NOTAS), { nombre: "grades", reservarDedos: true, maximo: GRANDE });
+  var nuevas2 = Matriz.crear($("p2-nuevas"), [], { nombre: "raised", reservarDedos: true, maximo: GRANDE });
+  var fila2 = Lista.crear($("p2-fila"), [], { nombres: ["row"], capacidad: 3 });
+
+  function marcarMal(mz) {
+    mz.clases(function (p, v) { return v > 20 ? "matriz__celda--mal" : ""; });
+  }
+
+  function trazaSubir() {
+    var p = [];
+    var todas = [];
+    p.push({ linea: 5, tipo: "nueva", texto: "<code>raised</code> starts empty: the new matrix is built there. <code>grades</code> isn’t touched." });
+    NOTAS.forEach(function (fila, f) {
+      p.push({
+        linea: 6, tipo: "forF", f: f,
+        texto: (f === 0 ? "The outer <code>for</code>: " : "Another outer round: ") + "<code>r</code> is " + f + ", " + ALUMNOS[f] + "’s row."
+      });
+      p.push({ linea: 7, tipo: "fila", texto: "A new, empty list: it will be row " + f + " of <code>raised</code>." });
+      var nueva = [];
+      fila.forEach(function (v, c) {
+        p.push({ linea: 8, tipo: "forC", f: f, c: c, texto: "<code>c</code> is " + c + ": <code>grades[" + f + "][" + c + "]</code> is " + v + "." });
+        nueva.push(v + 2);
+        p.push({
+          linea: 9, tipo: "append", f: f, c: c, v: v + 2,
+          texto: v + " + 2 is <strong>" + (v + 2) + "</strong>: it goes to the end of <code>row</code>." + (v + 2 > 20 ? " That’s over 20!" : "")
+        });
+      });
+      todas.push(nueva.slice());
+      p.push({ linea: 10, tipo: "appendFila", fila: nueva.slice(), parada: true, texto: "The row is complete: <code>raised.append(row)</code> sticks it at the bottom of <code>raised</code>." });
+    });
+    p.push({ linea: 6, tipo: "finF", texto: "No rows left: <code>raised</code> is 3 × 3, like <code>grades</code>." });
+    p.push({ linea: 11, tipo: "print", salida: Matriz.python(todas), parada: true, texto: "<code>print</code> shows the new matrix. Look at the two in red." });
+    return p;
+  }
+
+  var traza2 = Traza.crear({
+    codigo: $("p2-codigo"),
+    explicacion: $("p2-explicacion"),
+    consola: $("p2-consola"),
+    ejecutar: $("p2-ejecutar"),
+    reproducir: $("p2-reproducir"),
+    saltar: $("p2-saltar"),
+    reiniciar: $("p2-reiniciar"),
+    generar: trazaSubir,
+    intervalo: 600,
+    alReiniciar: function () {
+      notas2.marcar(null);
+      notas2.marcarFila(null);
+      notas2.dedos(null);
+      nuevas2.valores([]);
+      fila2.valores([]);
+      Pasos.limpiarFeedback($("p2-fb"));
+    },
+    alPaso: function (paso) {
+      switch (paso.tipo) {
+        case "nueva": nuevas2.valores([]); break;
+        case "forF":
+          notas2.marcar(null);
+          notas2.marcarFila(paso.f);
+          notas2.dedos({ fila: paso.f, columna: null });
+          break;
+        case "fila": fila2.valores([]); break;
+        case "forC":
+          notas2.dedos({ columna: paso.c });
+          notas2.marcar([paso.f, paso.c]);
+          break;
+        case "append":
+          fila2.agregar(paso.v, notas2.valor([paso.f, paso.c]));
+          fila2.clases(function (i, v) { return v > 20 ? "lista__casilla--mal" : ""; });
+          break;
+        case "appendFila":
+          notas2.marcar(null);
+          nuevas2.agregarFila(paso.fila, function (c) { return fila2.valor(c); });
+          marcarMal(nuevas2);
+          break;
+        case "finF":
+          notas2.marcar(null);
+          notas2.marcarFila(null);
+          notas2.dedos(null);
+          break;
+      }
+    },
+    alTerminar: function () {
+      Pasos.feedback($("p2-fb"), "ok", { html: "<code>raised</code> was built row by row, the size of <code>grades</code>. But there is no 21 or 22: grades go from 0 to 20." });
+      leccion.desbloquear();
+    }
+  });
+
+  /* ---------- 3. Never over 20 ---------- */
+  var OPCIONES3 = {
+    min: { texto: "min(grades[r][c] + 2, 20)", fn: function (v) { return Math.min(v + 2, 20); } },
+    max: { texto: "max(grades[r][c] + 2, 20)", fn: function (v) { return Math.max(v + 2, 20); } },
+    antes: { texto: "min(grades[r][c], 20) + 2", fn: function (v) { return Math.min(v, 20) + 2; } }
+  };
+  var notas3 = Matriz.crear($("p3-notas"), copia(NOTAS), { nombre: "grades", rotulosFilas: ALUMNOS, maximo: GRANDE });
+  var nuevas3 = Matriz.crear($("p3-nuevas"), llena(3, 3, ""), { nombre: "raised", comillas: false, maximo: GRANDE });
+  var timers3 = [];
+
+  function escribir3(texto) {
+    Python.escribir($("p3-codigo"), Matriz.codigo("grades", NOTAS).concat([
+      "raised = []",
+      "for r in range(len(grades)):",
+      "    row = []",
+      "    for c in range(len(grades[r])):",
+      "        row.append(▢)",
+      "    raised.append(row)",
+      "print(raised)"
+    ]), { huecos: ["p3-hueco"] });
+    if (texto) $("p3-hueco").textContent = texto;
+  }
+
+  function cancelar3() {
+    timers3.forEach(clearTimeout);
+    timers3 = [];
+  }
+
+  function elegir3(clave) {
+    cancelar3();
+    var op = OPCIONES3[clave];
+    $("p3-elegir").querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-valor") === clave));
+    });
+    escribir3(op.texto);
+    var pre = $("p3-codigo");
+    Codigo.marcar(pre, { activas: [9] });
+    nuevas3.valores(llena(3, 3, ""));
+    nuevas3.clases(null);
+    Codigo.consola($("p3-consola"), []);
+    Pasos.limpiarFeedback($("p3-fb"));
+    var resultado = NOTAS.map(function (fila) { return fila.map(op.fn); });
+    var k = 0;
+    NOTAS.forEach(function (fila, f) {
+      fila.forEach(function (v, c) {
+        timers3.push(setTimeout(function () {
+          notas3.marcar([f, c]);
+          nuevas3.cambiar([f, c], resultado[f][c], notas3.valor([f, c]));
+        }, espera(k * 160)));
+        k++;
+      });
+    });
+    timers3.push(setTimeout(function () {
+      notas3.marcar(null);
+      nuevas3.clases(function (p, v) {
+        var bien = Math.min(NOTAS[p[0]][p[1]] + 2, 20);
+        if (v !== bien) return "matriz__celda--mal";
+        return v !== NOTAS[p[0]][p[1]] + 2 ? "matriz__celda--ok" : "";
+      });
+      Codigo.marcar(pre, { activas: [11] });
+      Codigo.agregar($("p3-consola"), Matriz.python(resultado));
+      Codigo.volarDesdeLinea(pre, $("p3-consola").lastElementChild, Matriz.python(resultado), "vuelo--salida");
+      var fb = $("p3-fb");
+      if (clave === "min") {
+        Pasos.feedback(fb, "ok", { html: "<code>min</code> keeps the smaller of the two: if <code>grade + 2</code> goes over 20, it stays at 20 (in green). The others don’t change." });
+        leccion.desbloquear();
+      } else if (clave === "max") {
+        Pasos.feedback(fb, "pista", { html: "<code>max</code> keeps the larger one: none ended up under 20, and the 21 and 22 are still there! To set a <strong>ceiling</strong>, you keep the smaller of the two." });
+      } else {
+        Pasos.feedback(fb, "pista", { html: "<code>min(grades[r][c], 20)</code> changes nothing (no grade is over 20) and then 2 is added: the 21 and 22 are still there. The cap goes <strong>after</strong> adding." });
+      }
+    }, espera(k * 160 + 650)));
+  }
+
+  /* ---------- 4. Midterm + final ---------- */
+  var PARCIAL = [[7, 4, 9], [5, 8, 6]];
+  var FINAL = [[8, 3, 10], [6, 9, 2]];
+  var BUCLE_SUMA = [
+    "total = []",
+    "for r in range(len(midterm)):",
+    "    row = []",
+    "    for c in range(len(midterm[r])):",
+    "        grade = midterm[r][c] + final[r][c]",
+    "        row.append(grade)",
+    "    total.append(row)"
+  ];
+  Python.escribir($("p4-codigo"), [
+    "midterm = " + Matriz.texto(PARCIAL),
+    "final = " + Matriz.texto(FINAL)
+  ].concat(BUCLE_SUMA));
+  var parcial4 = Matriz.crear($("p4-parcial"), copia(PARCIAL), { nombre: "midterm", maximo: GRANDE });
+  var final4 = Matriz.crear($("p4-final"), copia(FINAL), { nombre: "final", maximo: GRANDE });
+  var total4 = Matriz.crear($("p4-total"), [], { nombre: "total", maximo: GRANDE });
+  var fila4 = Lista.crear($("p4-fila"), [], { nombres: ["row"], capacidad: 3 });
+
+  /* The two values fly from their cells and meet in the new slot of row */
+  function juntar(fila, valores, a, b) {
+    fila.valores(valores);
+    var destino = fila.valor(valores.length - 1);
+    var hechos = 0;
+    function llega() {
+      hechos++;
+      if (hechos < 2) { destino.classList.add("vuelo-destino"); return; }
+      destino.classList.remove("lista__valor--pulso");
+      void destino.offsetWidth;
+      destino.classList.add("lista__valor--pulso");
+    }
+    Codigo.volar(a.el, destino, String(a.texto), "lista__valor lista__vuelo", llega);
+    Codigo.volar(b.el, destino, String(b.texto), "lista__valor lista__vuelo", llega);
+  }
+
+  function trazaSumar() {
+    var p = [];
+    p.push({ linea: 2, tipo: "nueva", texto: "<code>total</code> starts empty. It will be built the same size as <code>midterm</code>." });
+    PARCIAL.forEach(function (fila, f) {
+      p.push({ linea: 3, tipo: "forF", f: f, texto: "<code>r</code> is " + f + ": row " + f + " of both matrices." });
+      p.push({ linea: 4, tipo: "fila", texto: "A new, empty <code>row</code>." });
+      var nueva = [];
+      fila.forEach(function (v, c) {
+        var w = FINAL[f][c];
+        p.push({ linea: 5, tipo: "forC", f: f, c: c, texto: "<code>c</code> is " + c + ": cell <code>[" + f + "][" + c + "]</code> in both." });
+        nueva.push(v + w);
+        p.push({
+          linea: 6, tipo: "nota", f: f, c: c, a: v, b: w,
+          texto: "<code>midterm[" + f + "][" + c + "] + final[" + f + "][" + c + "]</code> is " + v + " + " + w + " = <strong>" + (v + w) + "</strong>."
+        });
+        p.push({ linea: 7, tipo: "append", f: f, c: c, valores: nueva.slice(), a: v, b: w, texto: "The grade " + (v + w) + " goes to the end of <code>row</code>." });
+      });
+      p.push({ linea: 8, tipo: "appendFila", fila: nueva.slice(), texto: "The full row is stuck at the bottom of <code>total</code>." });
+    });
+    p.push({ linea: 3, tipo: "finF", texto: "No rows left: <code>total</code> is 2 × 3, like the other two." });
+    return p;
+  }
+
+  var traza4 = Traza.crear({
+    codigo: $("p4-codigo"),
+    explicacion: $("p4-explicacion"),
+    ejecutar: $("p4-ejecutar"),
+    reproducir: $("p4-reproducir"),
+    reiniciar: $("p4-reiniciar"),
+    generar: trazaSumar,
+    intervalo: 650,
+    alReiniciar: function () {
+      [parcial4, final4].forEach(function (m) { m.marcar(null); m.marcarFila(null); });
+      total4.valores([]);
+      fila4.valores([]);
+      Pasos.limpiarFeedback($("p4-fb"));
+    },
+    alPaso: function (paso) {
+      switch (paso.tipo) {
+        case "nueva": total4.valores([]); break;
+        case "forF":
+          [parcial4, final4].forEach(function (m) { m.marcar(null); m.marcarFila(paso.f); });
+          break;
+        case "fila": fila4.valores([]); break;
+        case "forC":
+        case "nota":
+          parcial4.marcar([paso.f, paso.c]);
+          final4.marcar([paso.f, paso.c]);
+          break;
+        case "append":
+          juntar(fila4, paso.valores,
+            { el: parcial4.valor([paso.f, paso.c]), texto: paso.a },
+            { el: final4.valor([paso.f, paso.c]), texto: paso.b });
+          break;
+        case "appendFila":
+          [parcial4, final4].forEach(function (m) { m.marcar(null); });
+          total4.agregarFila(paso.fila, function (c) { return fila4.valor(c); });
+          break;
+        case "finF":
+          [parcial4, final4].forEach(function (m) { m.marcar(null); m.marcarFila(null); });
+          break;
+      }
+    },
+    alTerminar: function () {
+      Pasos.feedback($("p4-fb"), "ok", { html: "Each cell of <code>total</code> is the sum of the two cells in the <strong>same place</strong>. That’s why both matrices have to be the same size… or do they?" });
+      leccion.desbloquear();
+    }
+  });
+
+  /* ---------- 5. What if they are not the same size? ---------- */
+  var CASOS5 = {
+    chica: { final: [[8, 3], [6, 9]], correcta: "error" },
+    grande: { final: [[8, 3, 10], [6, 9, 2], [5, 7, 4]], correcta: "salta" }
+  };
+  var caso5 = "chica";
+  var bien5 = {};
+  var timers5 = [];
+  var parcial5 = Matriz.crear($("p5-parcial"), copia(PARCIAL), { nombre: "midterm", maximo: GRANDE });
+  var final5 = Matriz.crear($("p5-final"), copia(CASOS5.chica.final), { nombre: "final", maximo: GRANDE });
+  var total5 = Matriz.crear($("p5-total"), [], { nombre: "total", maximo: GRANDE });
+  var fila5 = Lista.crear($("p5-fila"), [], { nombres: ["row"], capacidad: 3 });
+
+  function cancelar5() {
+    timers5.forEach(clearTimeout);
+    timers5 = [];
+  }
+
+  function preparar5(clave) {
+    cancelar5();
+    caso5 = clave;
+    var fin = CASOS5[clave].final;
+    $("p5-caso").querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-valor") === clave));
+    });
+    $("p5-prediccion").querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", "false");
+      b.classList.remove("btn--bien", "btn--mal");
+      b.disabled = false;
+    });
+    Python.escribir($("p5-codigo"), [
+      "midterm = " + Matriz.texto(PARCIAL),
+      "final = " + Matriz.texto(fin)
+    ].concat(BUCLE_SUMA));
+    Codigo.marcar($("p5-codigo"), { activas: [1] });
+    parcial5.marcar(null);
+    final5.valores(copia(fin));
+    final5.clases(null);
+    total5.valores([]);
+    fila5.valores([]);
+    Pasos.limpiarFeedback($("p5-fb"));
+  }
+
+  function ejecutar5(prediccion, boton) {
+    cancelar5();
+    var caso = CASOS5[caso5];
+    var fin = caso.final;
+    var pre = $("p5-codigo");
+    var acierta = prediccion === caso.correcta;
+    $("p5-prediccion").querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b === boton));
+      b.classList.remove("btn--bien", "btn--mal");
+      b.disabled = true;
+    });
+    Codigo.limpiar(pre);
+    total5.valores([]);
+    fila5.valores([]);
+    final5.clases(null);
+    Pasos.limpiarFeedback($("p5-fb"));
+
+    var t = 0;
+    function luego(ms, fn) { t += espera(ms); timers5.push(setTimeout(fn, t)); }
+    var error = null;
+    PARCIAL.forEach(function (fila, f) {
+      if (error) return;
+      var nueva = [];
+      luego(200, function () { fila5.valores([]); parcial5.marcarFila(f); final5.marcarFila(f); });
+      fila.forEach(function (v, c) {
+        if (error) return;
+        if (f >= fin.length || c >= fin[f].length) {
+          error = [f, c];
+          luego(300, function () {
+            Codigo.marcar(pre, { activas: [6] });
+            parcial5.marcar([f, c]);
+            final5.marcar([f, c]);
+            MensajeError.romper(pre, 6, { marca: "final[r][c]" });
+          });
+          return;
+        }
+        var w = fin[f][c];
+        nueva.push(v + w);
+        var valores = nueva.slice();
+        luego(300, function () {
+          Codigo.marcar(pre, { activas: [7] });
+          parcial5.marcar([f, c]);
+          final5.marcar([f, c]);
+          juntar(fila5, valores, { el: parcial5.valor([f, c]), texto: v }, { el: final5.valor([f, c]), texto: w });
+        });
+      });
+      if (error) return;
+      var completa = nueva.slice();
+      luego(420, function () {
+        Codigo.marcar(pre, { activas: [8] });
+        parcial5.marcar(null);
+        final5.marcar(null);
+        total5.agregarFila(completa, function (c) { return fila5.valor(c); });
+      });
+    });
+    luego(600, function () {
+      if (!error) {
+        Codigo.marcar(pre, {});
+        parcial5.marcarFila(null);
+        final5.marcarFila(null);
+        final5.clases(function (p) { return p[0] >= PARCIAL.length || p[1] >= PARCIAL[0].length ? "matriz__celda--apagada" : ""; });
+      }
+      $("p5-prediccion").querySelectorAll("button").forEach(function (b) {
+        b.disabled = false;
+        if (b === boton) b.classList.add(acierta ? "btn--bien" : "btn--mal");
+      });
+      var fb = $("p5-fb");
+      var texto;
+      if (caso5 === "chica") {
+        texto = "💥 <code>IndexError: list index out of range</code>. The <code>for</code> loops follow <code>midterm</code> (3 columns), but <code>final</code> has 2: there is no <code>final[0][2]</code>.";
+      } else {
+        texto = "No error! The <code>for</code> loops only go through what <code>midterm</code> has (2 × 3): row 2 of <code>final</code> was left out without a warning. That’s worse than an error.";
+      }
+      if (acierta) {
+        bien5[caso5] = true;
+        var falta = !bien5.chica || !bien5.grande;
+        Pasos.feedback(fb, "ok", { html: texto + (falta ? " Try the other case." : " Before adding, check that they have the same rows and columns.") });
+        if (!falta) leccion.desbloquear();
+      } else {
+        Pasos.feedback(fb, "pista", { html: texto + " Pick the answer you saw." });
+      }
+    });
+  }
+
+  /* ---------- 6. The mirror ---------- */
+  var F = [[1, 1, 1], [1, 0, 0], [1, 1, 0], [1, 0, 0]];
+  var RANGOS6 = {
+    bien: { texto: "len(m[r]) - 1, -1, -1", columnas: function (n) { var r = []; for (var c = n - 1; c > -1; c--) r.push(c); return r; } },
+    pasa: { texto: "len(m[r]), 0, -1", columnas: function (n) { var r = []; for (var c = n; c > 0; c--) r.push(c); return r; } },
+    corto: { texto: "len(m[r]) - 1, 0, -1", columnas: function (n) { var r = []; for (var c = n - 1; c > 0; c--) r.push(c); return r; } }
+  };
+  var rango6 = null;
+  var m6 = Matriz.crear($("p6-m"), copia(F), { nombre: "m", reservarDedos: true, maximo: CHICA });
+  var espejo6 = Matriz.crear($("p6-espejo"), [], { nombre: "mirror", reservarDedos: true, maximo: CHICA });
+  var fila6 = Lista.crear($("p6-fila"), [], { nombres: ["row"], capacidad: 3 });
+  tinta(m6);
+
+  function escribir6() {
+    Python.escribir($("p6-codigo"), Matriz.codigo("m", F).concat([
+      "mirror = []",
+      "for r in range(len(m)):",
+      "    row = []",
+      "    for c in range(▢):",
+      "        row.append(m[r][c])",
+      "    mirror.append(row)"
+    ]), { huecos: ["p6-hueco"] });
+    if (rango6) $("p6-hueco").textContent = RANGOS6[rango6].texto;
+  }
+
+  function trazaEspejo() {
+    if (!rango6) return [];
+    var p = [];
+    p.push({ linea: 6, tipo: "nueva", texto: "<code>mirror</code> starts empty." });
+    for (var f = 0; f < F.length; f++) {
+      p.push({ linea: 7, tipo: "forF", f: f, texto: "<code>r</code> is " + f + ": row " + f + " of the drawing." });
+      p.push({ linea: 8, tipo: "fila", texto: "A new, empty <code>row</code>." });
+      var cols = RANGOS6[rango6].columnas(F[f].length);
+      var nueva = [];
+      for (var k = 0; k < cols.length; k++) {
+        var c = cols[k];
+        p.push({
+          linea: 9, tipo: "forC", f: f, c: c,
+          texto: "<code>c</code> is " + c + (k === 0 ? ": it starts at " + (c === F[f].length - 1 ? "the last column." : c >= F[f].length ? "column " + c + "!" : "column " + c + ".") : ": one step to the left.")
+        });
+        if (c >= F[f].length) {
+          p.push({ linea: 10, tipo: "error", f: f, c: c, texto: "<code>m[" + f + "][" + c + "]</code>: row " + f + " has columns 0, 1 and 2. There is no column " + c + "!" });
+          return p;
+        }
+        nueva.push(F[f][c]);
+        p.push({ linea: 10, tipo: "append", f: f, c: c, v: F[f][c], texto: "<code>m[" + f + "][" + c + "]</code> is " + F[f][c] + ": it goes to the end of <code>row</code>." });
+      }
+      p.push({
+        linea: 11, tipo: "appendFila", fila: nueva.slice(), parada: true,
+        texto: "<code>row</code> is row " + f + " backwards" + (nueva.length < F[f].length ? ", but <strong>it’s missing one</strong>." : ".") + " It’s stuck at the bottom of <code>mirror</code>."
+      });
+    }
+    p.push({ linea: 7, tipo: "finF", texto: "No rows left." });
+    return p;
+  }
+
+  var traza6 = Traza.crear({
+    codigo: $("p6-codigo"),
+    explicacion: $("p6-explicacion"),
+    ejecutar: $("p6-ejecutar"),
+    reproducir: $("p6-reproducir"),
+    saltar: $("p6-saltar"),
+    reiniciar: $("p6-reiniciar"),
+    generar: trazaEspejo,
+    intervalo: 550,
+    alReiniciar: function () {
+      m6.marcar(null);
+      m6.marcarFila(null);
+      m6.dedos(null);
+      espejo6.valores([]);
+      fila6.valores([]);
+      Pasos.limpiarFeedback($("p6-fb"));
+      var sin = !rango6;
+      ["p6-ejecutar", "p6-reproducir", "p6-saltar"].forEach(function (id) { $(id).disabled = sin; });
+      if (sin) $("p6-explicacion").textContent = "First pick what goes in the range.";
+    },
+    alPaso: function (paso) {
+      switch (paso.tipo) {
+        case "nueva": espejo6.valores([]); break;
+        case "forF":
+          m6.marcar(null);
+          m6.marcarFila(paso.f);
+          m6.dedos({ fila: paso.f, columna: null });
+          break;
+        case "fila": fila6.valores([]); break;
+        case "forC":
+          m6.dedos({ columna: paso.c });
+          m6.marcar([paso.f, paso.c]);
+          break;
+        case "append":
+          fila6.agregar(paso.v, m6.valor([paso.f, paso.c]));
+          tintaLista(fila6);
+          break;
+        case "error":
+          m6.marcar([paso.f, paso.c]);
+          MensajeError.romper($("p6-codigo"), 10, { marca: "m[r][c]" });
+          break;
+        case "appendFila":
+          m6.marcar(null);
+          espejo6.agregarFila(paso.fila, function (c) { return fila6.valor(c); });
+          tinta(espejo6);
+          break;
+        case "finF":
+          m6.marcar(null);
+          m6.marcarFila(null);
+          m6.dedos(null);
+          break;
+      }
+    },
+    alTerminar: function () {
+      var fb = $("p6-fb");
+      if (rango6 === "bien") {
+        Pasos.feedback(fb, "ok", { html: "The F faces the other way! <code>c</code> was 2, 1 and 0: the <code>range</code> stops at <code>-1</code> because the end isn’t included. So <code>mirror[r][c]</code> is <code>m[r][len(m[r]) - 1 - c]</code>." });
+        leccion.desbloquear();
+      } else if (rango6 === "pasa") {
+        Pasos.feedback(fb, "pista", { html: "💥 <code>IndexError: list index out of range</code>. <code>len(m[r])</code> is 3, but the last column is <strong>2</strong>: you have to start at <code>len(m[r]) - 1</code>." });
+      } else {
+        Pasos.feedback(fb, "pista", { html: "It’s missing a column: the <code>range</code> stops <strong>before</strong> 0, so column 0 never got in. To reach 0, you have to stop at <code>-1</code>." });
+      }
+    }
+  });
+
+  function elegir6(clave) {
+    rango6 = clave;
+    $("p6-elegir").querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-valor") === clave));
+    });
+    escribir6();
+    traza6.reiniciar();
+  }
+
+  /* ---------- 7. Rows become columns ---------- */
+  var M7 = [[14, 9, 17], [11, 16, 8]];
+  var orden7 = [];
+  M7.forEach(function (fila, f) { fila.forEach(function (v, c) { orden7.push([f, c]); }); });
+  var paso7 = 0;
+  var fallos7 = 0;
+  var COD7 = Matriz.codigo("m", M7).concat([
+    "t = []",
+    "for c in range(len(m[0])):",
+    "    row = []",
+    "    for r in range(len(m)):",
+    "        row.append(0)",
+    "    t.append(row)",
+    "for r in range(len(m)):",
+    "    for c in range(len(m[0])):",
+    "        t[c][r] = m[r][c]",
+    "print(t)"
+  ]);
+  Python.escribir($("p7-codigo"), COD7);
+  var m7 = Matriz.crear($("p7-m"), copia(M7), { nombre: "m", rotulosFilas: ["Ana", "Luis"], rotulosColumnas: CURSOS, reservarDedos: true, maximo: GRANDE });
+  var t7 = Matriz.crear($("p7-t"), llena(3, 2, 0), { nombre: "t", rotulosFilas: CURSOS, rotulosColumnas: ["Ana", "Luis"], reservarDedos: true, maximo: GRANDE });
+
+  function hechas7() { return orden7.slice(0, paso7); }
+
+  function pintar7() {
+    var pre = $("p7-codigo");
+    var listo = paso7 >= orden7.length;
+    Codigo.marcar(pre, { activas: listo ? [13] : [12] });
+    pre.querySelectorAll(".linea").forEach(function (l, i) { l.classList.toggle("linea--hecha", i >= 4 && i <= 9); });
+    var hechas = hechas7();
+    m7.clases(function (p) { return hechas.some(function (h) { return h[0] === p[0] && h[1] === p[1]; }) ? "matriz__celda--hecha" : ""; });
+    t7.clases(function (p) { return hechas.some(function (h) { return h[1] === p[0] && h[0] === p[1]; }) ? "matriz__celda--ok" : ""; });
+    if (listo) {
+      m7.marcar(null);
+      m7.marcarFila(null);
+      t7.marcarColumna(null);
+      m7.dedos(null);
+      $("p7-explicacion").innerHTML = "Done: each <code>m[r][c]</code> ended up in <code>t[c][r]</code>.";
+      return;
+    }
+    var f = orden7[paso7][0];
+    var c = orden7[paso7][1];
+    m7.dedos({ fila: f, columna: c });
+    m7.marcar([f, c]);
+    m7.marcarFila(f);
+    t7.marcarColumna(f);
+    $("p7-explicacion").innerHTML = "<code>r</code> is " + f + " and <code>c</code> is " + c + ": <code>m[" + f + "][" + c + "]</code> is <strong>" + M7[f][c] + "</strong> (" + (f ? "Luis" : "Ana") + " in " + CURSOS[c] + "). Which cell of <code>t</code> does it land in? Tap it.";
+  }
+
+  function limpiar7() {
+    paso7 = 0;
+    fallos7 = 0;
+    t7.valores(llena(3, 2, 0));
+    tocables(t7, function (f, c) { return "t[" + f + "][" + c + "]"; }, tocar7);
+    Codigo.consola($("p7-consola"), []);
+    Pasos.limpiarFeedback($("p7-fb"));
+    $("p7-limpiar").hidden = true;
+    pintar7();
+  }
+
+  function tocar7(p) {
+    if (paso7 >= orden7.length) return;
+    var f = orden7[paso7][0];
+    var c = orden7[paso7][1];
+    var fb = $("p7-fb");
+    if (p[0] !== c || p[1] !== f) {
+      fallos7++;
+      var ayuda = "You tapped <code>t[" + p[0] + "][" + p[1] + "]</code>. The line says <code>t[c][r]</code>: the row of <code>t</code> is <code>c</code> (" + c + ") and the column is <code>r</code> (" + f + "). " +
+        (f ? "Luis" : "Ana") + "’s row (in blue) becomes column " + f + " of <code>t</code>.";
+      Pasos.feedback(fb, "pista", { html: ayuda });
+      if (fallos7 >= 2) t7.marcar([c, f]);
+      return;
+    }
+    fallos7 = 0;
+    t7.marcar(null);
+    t7.cambiar([c, f], M7[f][c], m7.valor([f, c]));
+    paso7++;
+    $("p7-limpiar").hidden = false;
+    if (paso7 >= orden7.length) {
+      pintar7();
+      var salida = Matriz.python(t7.matriz);
+      setTimeout(function () {
+        Codigo.agregar($("p7-consola"), salida);
+        Codigo.volarDesdeLinea($("p7-codigo"), $("p7-consola").lastElementChild, salida, "vuelo--salida");
+      }, espera(450));
+      Pasos.feedback(fb, "ok", { html: "Transposed! <code>m</code> is 2 × 3 and <code>t</code> is 3 × 2. Each student’s row became a <strong>column</strong>, and each subject is now a <strong>row</strong>." });
+      leccion.desbloquear();
+    } else {
+      Pasos.feedback(fb, "ok", { html: "<code>t[" + c + "][" + f + "] = m[" + f + "][" + c + "]</code>: row and column swap. " + (orden7.length - paso7) + " to go." });
+      pintar7();
+    }
+  }
+
+  /* ---------- 8. Rotate the drawing ---------- */
+  function transpuesta(m) {
+    var t = llena(m[0].length, m.length, 0);
+    for (var f = 0; f < m.length; f++) for (var c = 0; c < m[0].length; c++) t[c][f] = m[f][c];
+    return t;
+  }
+  function espejo(m) { return m.map(function (fila) { return fila.slice().reverse(); }); }
+  var OBJETIVO = espejo(transpuesta(F));
+  var IZQUIERDA = transpuesta(espejo(F));
+  var d8 = copia(F);
+  var ops8 = [];
+  var dibujo8 = Matriz.crear($("p8-d"), copia(F), { nombre: "d", maximo: GRANDE });
+  var objetivo8 = Matriz.crear($("p8-objetivo"), copia(OBJETIVO), { nombre: "target", maximo: 1.7 });
+  tinta(dibujo8);
+  tinta(objetivo8);
+
+  function escribir8() {
+    var lineas = ["# d: the drawing of the F (4 × 3)"];
+    ops8.slice(-6).forEach(function (op) { lineas.push("d = " + op + "(d)"); });
+    Python.escribir($("p8-codigo"), lineas);
+    Codigo.marcar($("p8-codigo"), { activas: [lineas.length - 1] });
+    $("p8-forma").innerHTML = "<strong>" + forma(d8) + "</strong>";
+  }
+
+  function limpiar8() {
+    d8 = copia(F);
+    ops8 = [];
+    dibujo8.valores(copia(F));
+    tinta(dibujo8);
+    escribir8();
+    Pasos.limpiarFeedback($("p8-fb"));
+  }
+
+  function aplicar8(op) {
+    var viejo = d8;
+    // Where each value was before the change, so it flies to its new place
+    var antes = viejo.map(function (fila, f) {
+      return fila.map(function (v, c) { var el = dibujo8.valor([f, c]); return el ? el.getBoundingClientRect() : null; });
+    });
+    d8 = op === "transpose" ? transpuesta(viejo) : espejo(viejo);
+    ops8.push(op);
+    dibujo8.valores(copia(d8));
+    tinta(dibujo8);
+    escribir8();
+    d8.forEach(function (fila, f) {
+      fila.forEach(function (v, c) {
+        var desde = op === "transpose" ? antes[c][f] : antes[f][fila.length - 1 - c];
+        var el = dibujo8.valor([f, c]);
+        if (desde && el) Codigo.volar(desde, el, String(v), "matriz__vuelo");
+      });
+    });
+    var fb = $("p8-fb");
+    if (iguales(d8, OBJETIVO)) {
+      Pasos.feedback(fb, "ok", { html: "Rotated to the right! First <code>transpose</code> and then <code>mirror</code>: rotating 90° is the <strong>mirror of the transpose</strong>." });
+      leccion.desbloquear();
+    } else if (iguales(d8, IZQUIERDA)) {
+      Pasos.feedback(fb, "pista", "It’s rotated, but to the left. Order matters: try the other way around.");
+    } else if (iguales(d8, F)) {
+      Pasos.feedback(fb, "pista", { html: "It’s the F again: two mirrors (or two transposes) in a row undo each other." });
+    } else if (op === "transpose") {
+      Pasos.feedback(fb, "pista", { html: "The rows became columns: now <code>d</code> is " + forma(d8) + ". The F is lying down, but not like the target." });
+    } else {
+      Pasos.feedback(fb, "pista", "Each row is backwards, like in a mirror. Keep trying.");
+    }
+  }
+
+  /* ---------- 9. Challenge: complete the transpose ---------- */
+  var PRUEBAS = [[[1, 2, 3], [4, 5, 6]], [[7, 8, 9, 10]], [[1, 2], [3, 4]]];
+  var COD_RETO = [
+    "def transpose(m):",
+    "    t = []",
+    "    for c in range(▢):",
+    "        row = []",
+    "        for r in range(len(m)):",
+    "            row.append(0)",
+    "        t.append(row)",
+    "    for r in range(len(m)):",
+    "        for c in range(len(m[0])):",
+    "            ▢ = m[r][c]",
+    "    return t"
+  ];
+  var TEXTOS_A = { filas: "len(m)", columnas: "len(m[0])", t: "len(t)" };
+  var TEXTOS_B = { fc: "t[r][c]", mcf: "m[c][r]", cf: "t[c][r]" };
+  var mReto = Matriz.crear($("reto-m"), copia(PRUEBAS[0]), { nombre: "m", maximo: CHICA });
+  var tReto = Matriz.crear($("reto-t"), [], { nombre: "t", maximo: CHICA });
+
+  /* What Python does with the completed function: the result or the IndexError (and where) */
+  function simular(m0, a, b) {
+    var m = copia(m0);
+    var t = [];
+    var filasT = a === "filas" ? m.length : a === "columnas" ? m[0].length : 0;   // len(t) is 0
+    for (var c = 0; c < filasT; c++) {
+      var fila = [];
+      for (var f = 0; f < m.length; f++) fila.push(0);
+      t.push(fila);
+    }
+    for (f = 0; f < m.length; f++) {
+      for (c = 0; c < m[0].length; c++) {
+        var v = m[f][c];
+        var destino = b === "mcf" ? m : t;
+        var i = b === "fc" ? f : c;
+        var j = b === "fc" ? c : f;
+        if (i >= destino.length) return { t: t, error: "IndexError: list index out of range", donde: b === "mcf" ? null : [i, j] };
+        if (j >= destino[i].length) return { t: t, error: "IndexError: list assignment index out of range", donde: b === "mcf" ? null : [i, j] };
+        destino[i][j] = v;
+      }
+    }
+    return { t: t };
+  }
+
+  function escribirReto() {
+    Python.escribir($("reto-codigo"), COD_RETO, { huecos: ["reto-hueco-a", "reto-hueco-b"] });
+  }
+
+  function marcadas() {
+    var a = document.querySelector('input[name="reto-a"]:checked');
+    var b = document.querySelector('input[name="reto-b"]:checked');
+    return { a: a ? a.value : null, b: b ? b.value : null };
+  }
+
+  function limpiarReto() {
+    Codigo.limpiar($("reto-codigo"));
+    $("reto-pruebas").hidden = true;
+    $("reto-pruebas").textContent = "";
+    tReto.valores([]);
+    tReto.marcar(null);
+    Pasos.limpiarFeedback($("reto-fb"));
+    document.querySelectorAll("#paso-reto .opcion").forEach(function (o) { o.classList.remove("opcion--correcta", "opcion--incorrecta"); });
+  }
+
+  function cambiarReto() {
+    var s = marcadas();
+    $("reto-hueco-a").textContent = s.a ? TEXTOS_A[s.a] : "?";
+    $("reto-hueco-b").textContent = s.b ? TEXTOS_B[s.b] : "?";
+    limpiarReto();
+    leccion.listoParaComprobar(!!(s.a && s.b));
+  }
+
+  function entrarReto() {
+    var s = marcadas();
+    if (!s.a || !s.b) {
+      escribirReto();
+      limpiarReto();
+    }
+  }
+
+  function comprobarReto() {
+    var s = marcadas();
+    if (!s.a || !s.b) return false;
+    limpiarReto();
+    var lista = $("reto-pruebas");
+    lista.hidden = false;
+    var todas = true;
+    PRUEBAS.forEach(function (m, k) {
+      var r = simular(m, s.a, s.b);
+      var esperado = Matriz.python(transpuesta(m));
+      var sale = r.error ? "💥 " + r.error.replace("IndexError: ", "IndexError: ") : Matriz.python(r.t);
+      var ok = !r.error && sale === esperado;
+      if (!ok) todas = false;
+      var li = document.createElement("li");
+      if (!ok) li.className = "prueba--mal";
+      li.innerHTML = "<span>transpose(" + esc(Matriz.python(m)) + ")</span><span class=\"prueba__res\">" + (ok ? "✓ " : "") + esc(sale) + "</span>";
+      lista.appendChild(li);
+      if (k === 0) {
+        tReto.valores(r.t);
+        if (r.donde) tReto.marcar(r.donde);
+        else if (ok) tReto.clases(function () { return "matriz__celda--ok"; });
+      }
+    });
+    Codigo.marcar($("reto-codigo"), { activas: [9] });
+    var opA = document.querySelector('input[name="reto-a"]:checked').closest(".opcion");
+    var opB = document.querySelector('input[name="reto-b"]:checked').closest(".opcion");
+    opA.classList.add(s.a === "columnas" ? "opcion--correcta" : "opcion--incorrecta");
+    opB.classList.add(s.b === "cf" ? "opcion--correcta" : "opcion--incorrecta");
+    var fb = $("reto-fb");
+    if (todas) {
+      Pasos.feedback(fb, "ok", { html: "All three right! <code>t</code> has one row for each <strong>column</strong> of <code>m</code> (<code>len(m[0])</code>), and each <code>m[r][c]</code> goes to <code>t[c][r]</code>." });
+      return true;
+    }
+    var pista;
+    if (s.a === "filas") pista = "<code>len(m)</code> counts the rows of <code>m</code>, but <code>t</code> needs one row for each <strong>column</strong> of <code>m</code>. With the square one, it works by luck.";
+    else if (s.a === "t") pista = "While <code>t</code> is being built, it’s still empty: <code>len(t)</code> is 0 and the <code>for</code> doesn’t do a single round.";
+    else if (s.b === "fc") pista = "<code>t[r][c]</code> copies each value to the <strong>same</strong> place: with the square one it transposes nothing, and with the others it goes out of range. In <code>t</code>, row and column swap.";
+    else pista = "<code>m[c][r]</code> writes to <code>m</code>, not to <code>t</code>: <code>t</code> keeps its zeros (and <code>m</code> gets messed up).";
+    Pasos.feedback(fb, "pista", { html: pista });
+    return false;
+  }
+
+  /* ---------- Summary ---------- */
+  Python.escribir($("resumen-codigo"), [
+    "raised = []",
+    "for r in range(len(grades)):",
+    "    row = []",
+    "    for c in range(len(grades[r])):",
+    "        row.append(min(grades[r][c] + 2, 20))",
+    "    raised.append(row)",
+    "# add:        a[r][c] + b[r][c]",
+    "# mirror:     c from len(m[r]) - 1 to 0",
+    "# transpose:  t[c][r] = m[r][c]",
+    "# rotate 90°: mirror(transpose(m))"
+  ]);
+
+  /* ---------- Connections ---------- */
+  $("p1-limpiar").addEventListener("click", function () {
+    limpiar1();
+    var primera = $("p1-notas").querySelector(".celda-tocable");
+    if (primera) primera.focus();
+  });
+  $("p3-elegir").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { elegir3(b.getAttribute("data-valor")); });
+  });
+  $("p5-caso").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { preparar5(b.getAttribute("data-valor")); });
+  });
+  $("p5-prediccion").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { ejecutar5(b.getAttribute("data-valor"), b); });
+  });
+  $("p6-elegir").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () { elegir6(b.getAttribute("data-valor")); });
+  });
+  $("p7-limpiar").addEventListener("click", function () {
+    limpiar7();
+    var primera = $("p7-t").querySelector(".celda-tocable");
+    if (primera) primera.focus();
+  });
+  $("p8-transpuesta").addEventListener("click", function () { aplicar8("transpose"); });
+  $("p8-espejo").addEventListener("click", function () { aplicar8("mirror"); });
+  $("p8-limpiar").addEventListener("click", limpiar8);
+  document.querySelectorAll('#paso-reto input[type="radio"]').forEach(function (r) {
+    r.addEventListener("change", cambiarReto);
+  });
+
+  // Initial state of each step
+  limpiar1();
+  escribir3(null);
+  preparar5("chica");
+  escribir6();
+  traza6.reiniciar();
+  limpiar7();
+  limpiar8();
+  escribirReto();
+
+  var leccion = Pasos.iniciar({
+    alEntrar: {
+      "paso-subir": function () { traza2.detener(); },
+      "paso-tope": function () { cancelar3(); },
+      "paso-sumar": function () { traza4.detener(); },
+      "paso-tamano": function () { cancelar5(); },
+      "paso-espejo": function () { traza6.detener(); },
+      "paso-reto": entrarReto
+    },
+    comprobar: { "paso-reto": comprobarReto }
+  });
+})();
+</script>
+</body>
+</html>
