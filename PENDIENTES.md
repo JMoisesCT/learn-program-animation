@@ -136,6 +136,13 @@ Con Playwright, que ya está en el entorno de la nube (`/opt/node-tools/node_mod
 
 ## Registro de cambios
 
+### 2026-12-21 · Sliders que saltaban al moverlos
+
+El autor lo vio en «¿Cuánto necesito en el final?», bloque 5: el slider de 0.5 en 0.5 no se sentía fluido. No era el paso: la barra comparte fila con su etiqueta y, al pasar de «Final: 13» a «Final: 6.5» o «Final: 0», cambiaba de ancho (hasta 23 px) y se corría bajo el mouse. Pasaba en los 15 casos con sliders y, en escritorio, en Condiciones anidadas (la traza de la edad) y Funciones que deciden (el slider de nota), en los dos idiomas.
+- **El número guarda el ancho de su valor más largo**: `data-ancho="00.0"` (`base.css`). En El papel hasta la Luna, la etiqueta larga va en su propio renglón (`etiqueta-larga`).
+- **La barra tampoco sube ni baja**: en 12 casos (casi siempre en el móvil), un texto que pasaba a dos renglones movía el bloque, que va centrado; ahora guarda su alto. Lo mismo en el móvil en Fórmulas (los caramelos) y ¿Cuál es más rápida?, en los dos idiomas.
+- Herramienta nueva: `node herramientas/medir-sliders.js` (las 76 páginas con sliders a 1366×657 y 390×844, menos de un minuto): de 107 avisos a 0.
+
 ### 2026-12-21 · Marcadores de progreso para probar rápido
 
 Para no tener que hacer las lecciones al probar: `herramientas/marcador-progreso.html` trae tres marcadores del navegador (se arrastran a la barra de marcadores, o se copian): «✓ Completar todo» (todas las lecciones de la página abierta: la portada, el catálogo de casos o la lección), «✓ Completar hasta…» (en la portada, lista los temas numerados: `6` marca del 1 al 6, `9-11` solo esos) y «↺ Borrar progreso». Escriben en `lpa:progreso` con `completada: true` y `maximo: 999`, que además desbloquea todos los pasos de la lección. Probado con Playwright en la portada en español y en inglés (18 lecciones hasta el tema 3, 79 con todo, 0 al borrar). No toca ninguna página del sitio.
