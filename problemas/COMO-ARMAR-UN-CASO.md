@@ -120,6 +120,11 @@ node herramientas/probar-caso.js <caso> reducir
 node herramientas/probar-caso.js catalogo
 ```
 
+Si el caso tiene sliders, que la barra no salte al moverlos (`data-ancho` en el número; ver «Un slider no cambia de tamaño ni de lugar» en `CLAUDE.md`):
+```bash
+node herramientas/medir-sliders.js problemas/<caso>
+```
+
 La prueba revisa que cada bloque quepa, que no haya desborde ni errores, que el código no llegue al mapa de calor, que cada dato de entrada llegue al final (imprime la consola: compararla con python3) y que el diagrama se recorra. Deja capturas en `capturas/`: **mirarlas siempre** (la prueba no ve un texto encimado, una escena vacía o un color que no se lee). Para mirar varias juntas, pegarlas en una sola imagen con Python (PIL).
 
 Cuando algo no cabe, lo que suele funcionar: achicar el texto de las tarjetas, poner una parte en un carrusel en el móvil (`.carrusel-movil`), esconder detalles en el móvil (`.largo`) o mover un contenido a otra tarjeta. No reducir la letra del cuerpo por debajo de lo que usa `problemas.css`.
