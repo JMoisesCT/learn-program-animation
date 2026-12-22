@@ -273,7 +273,10 @@ Asientos libres: 0</td></tr>
               <li data-idea="1"><strong>Anota los datos</strong> Cuántos alumnos van y cuántos asientos tiene cada bus.</li>
               <li data-idea="2"><strong>Llenos y sobrantes</strong> <code>//</code> cuenta los buses llenos; <code>%</code>, los alumnos que sobran.</li>
               <li data-idea="3"><strong>Redondea hacia arriba</strong> Suma <code>asientos − 1</code> antes de dividir: si sobra alguien, eso empuja un bus más; si no, no alcanza.</li>
-              <li data-idea="4"><strong>Asientos libres</strong> Los asientos de todos los buses menos los alumnos.</li>
+              <li data-idea="4" class="segun-version">
+                <span data-version="0"><strong>Asientos libres</strong> Los asientos de todos los buses menos los alumnos.</span>
+                <span data-version="1" class="segun-version__fuera"><strong>Asientos libres y reparto</strong> Con los buses ya contados, <code>//</code> y <code>%</code> otra vez: cuántos van en cada uno.</span>
+              </li>
             </ol>
             <p class="nota-margen">Sin decisiones ni vueltas: el programa baja en línea recta.</p>
           </div>
@@ -351,7 +354,7 @@ Asientos libres: 0</td></tr>
             <p>Con 49 alumnos hacen falta 5 buses. Si se llenan uno por uno, van 12, 12, 12, 12… y <span class="resalta">1 alumno solo</span> en el último.</p>
             <p>Mejor repartirlos <strong>parejo</strong> entre los 5 buses, otra vez con <code>//</code> y <code>%</code>: cada bus lleva <code>alumnos // buses</code> y los que sobran van de a uno en algunos buses. Es la misma idea que los céntimos de <a href="../cuenta/index.html">La cuenta del restaurante</a>.</p>
             <pre class="codigo" id="m-codigo"></pre>
-            <p><button type="button" class="btn btn-secundario" id="ver-49">Ver 49 en la ejecución ↑</button></p>
+            <p><button type="button" class="btn btn-secundario" id="ver-49">Ejecutarlo con 49 ↑</button></p>
           </div>
           <div class="mas__dibujo aparece">
             <h3>Alumnos en buses de 12</h3>
@@ -408,7 +411,9 @@ Asientos libres: 0</td></tr>
   }
 
   /* ---------- El programa ---------- */
-  function programa(d) {
+  // Versión 0: llena los buses uno por uno. Versión 1: además, dice cómo repartir a todos parejo
+  function programa(d, version) {
+    var parejo = version === 1;
     return [
       "alumnos = " + d.alumnos,
       "asientos = " + d.asientos,
@@ -416,14 +421,23 @@ Asientos libres: 0</td></tr>
       "sobran = alumnos % asientos",
       "extra = asientos - 1",
       "buses = (alumnos + extra) // asientos",
-      "libres = buses * asientos - alumnos",
+      "libres = buses * asientos - alumnos"
+    ].concat(parejo ? [
+      "por_bus = alumnos // buses",
+      "uno_mas = alumnos % buses"
+    ] : [], [
       'print(f"Buses llenos: {llenos}")',
       'print(f"Alumnos que sobran: {sobran}")',
       'print(f"Buses a contratar: {buses}")',
       'print(f"Asientos libres: {libres}")'
-    ];
+    ], parejo ? [
+      'print(f"En cada bus: {por_bus}")',
+      'print(f"Buses con uno más: {uno_mas}")'
+    ] : []);
   }
-  var IDEAS = [1, 1, 2, 2, 3, 3, 4, 2, 2, 3, 4];
+  function ideasDe(d, version) {
+    return version === 1 ? [1, 1, 2, 2, 3, 3, 4, 4, 4, 2, 2, 3, 4, 4, 4] : [1, 1, 2, 2, 3, 3, 4, 2, 2, 3, 4];
+  }
   var BASE = { alumnos: 47, asientos: 12 };
 
   /* ---------- 2. Demos ---------- */
@@ -475,53 +489,58 @@ Asientos libres: 0</td></tr>
   pintarD3();
 
   /* ---------- 3. La idea: el diagrama de flujo ---------- */
-  var flujo = Flujo.crear($("flujo"), {
-    fila: 54,
-    anchoNodo: 320,
-    columnas: [0.3, 2, 0.3],
-    nodos: [
-      { id: "ini", tipo: "inicio", texto: "Inicio", col: 1, fila: 0 },
-      { id: "datos", tipo: "datos", texto: "anota <code>alumnos</code> y <code>asientos</code>", col: 1, fila: 1, idea: 1 },
-      { id: "llenos", tipo: "proceso", texto: "<code>llenos = alumnos // asientos</code><br><code>sobran = alumnos % asientos</code>", col: 1, fila: 2, idea: 2 },
-      { id: "buses", tipo: "proceso", texto: "<code>buses = (alumnos + asientos − 1) // asientos</code>", col: 1, fila: 3, idea: 3 },
-      { id: "libres", tipo: "proceso", texto: "<code>libres = buses × asientos − alumnos</code>", col: 1, fila: 4, idea: 4 },
-      { id: "imprime", tipo: "datos", texto: "imprime los cuatro resultados", col: 1, fila: 5 },
-      { id: "fin", tipo: "fin", texto: "Fin", col: 1, fila: 6 }
+  function opcionesFlujo(version) {
+    var NUEVO = "flujo__nodo--corregido";
+    var nodos = [
+      { id: "ini", tipo: "inicio", texto: "Inicio" },
+      { id: "datos", tipo: "datos", texto: "anota <code>alumnos</code> y <code>asientos</code>", idea: 1 },
+      { id: "llenos", tipo: "proceso", texto: "<code>llenos = alumnos // asientos</code><br><code>sobran = alumnos % asientos</code>", idea: 2 },
+      { id: "buses", tipo: "proceso", texto: "<code>buses = (alumnos + asientos − 1) // asientos</code>", idea: 3 },
+      { id: "libres", tipo: "proceso", texto: "<code>libres = buses × asientos − alumnos</code>", idea: 4 }
+    ].concat(version === 1 ? [
+      { id: "parejo", tipo: "proceso", texto: "<code>por_bus = alumnos // buses</code><br><code>uno_mas = alumnos % buses</code>", idea: 4, clase: NUEVO },
+      { id: "imprime", tipo: "datos", texto: "imprime los seis resultados", clase: NUEVO }
+    ] : [
+      { id: "imprime", tipo: "datos", texto: "imprime los cuatro resultados" }
+    ], [{ id: "fin", tipo: "fin", texto: "Fin" }]);
+    nodos.forEach(function (n, k) { n.col = 1; n.fila = k; });
+    return {
+      fila: version === 1 ? 40 : 50, aire: 13, anchoNodo: 330, columnas: [0.2, 2, 0.2], nodos: nodos,
+      flechas: nodos.slice(1).map(function (n, k) { return { de: nodos[k].id, a: n.id }; })
+    };
+  }
+  var flujo = Flujo.versiones($("flujo"), {
+    versiones: [
+      { nombre: "Uno por uno", opciones: opcionesFlujo(0), texto: "▶ Seguir el diagrama con 47 alumnos", pasos: [
+        { nodo: "ini", nota: "Llega la lista del salón" },
+        { nodo: "datos", nota: "alumnos = 47 · asientos = 12" },
+        { nodo: "llenos", nota: "47 // 12 = 3 buses llenos · 47 % 12 = 11 sobran" },
+        { nodo: "buses", nota: "(47 + 11) // 12 = 58 // 12 = 4 buses" },
+        { nodo: "libres", nota: "4 × 12 − 47 = 1 asiento libre" },
+        { nodo: "imprime", nota: "Buses llenos: 3 · Alumnos que sobran: 11 · Buses a contratar: 4 · Asientos libres: 1" },
+        { nodo: "fin", nota: "Fin: 4 buses, nadie se queda en tierra" }
+      ] },
+      { nombre: "Parejo", opciones: opcionesFlujo(1), texto: "▶ Seguirlo con 49 alumnos", pasos: [
+        { nodo: "ini", nota: "Llega la lista del salón" },
+        { nodo: "datos", nota: "alumnos = 49 · asientos = 12" },
+        { nodo: "llenos", nota: "49 // 12 = 4 buses llenos · 49 % 12 = 1 sobra" },
+        { nodo: "buses", nota: "(49 + 11) // 12 = 60 // 12 = 5 buses" },
+        { nodo: "libres", nota: "5 × 12 − 49 = 11 asientos libres" },
+        { nodo: "parejo", nota: "49 // 5 = 9 en cada bus · 49 % 5 = 4 buses con uno más" },
+        { nodo: "imprime", nota: "… En cada bus: 9 · Buses con uno más: 4" },
+        { nodo: "fin", nota: "Fin: 10, 10, 10, 10 y 9: nadie va solo" }
+      ] }
     ],
-    flechas: [
-      { de: "ini", a: "datos" },
-      { de: "datos", a: "llenos" },
-      { de: "llenos", a: "buses" },
-      { de: "buses", a: "libres" },
-      { de: "libres", a: "imprime" },
-      { de: "imprime", a: "fin" }
-    ]
+    boton: $("recorrer"),
+    nota: $("recorrido-nota"),
+    intervalo: reducir ? 1600 : 1100,
+    alCambiar: function (v) { rep.version(v); }
   });
   Problemas.alVer($("flujo"), function () { flujo.dibujar(); });
 
-  var recorrido = null;
-  var PASOS_FLUJO = [
-    { nodo: "ini", nota: "Llega la lista del salón" },
-    { nodo: "datos", nota: "alumnos = 47 · asientos = 12" },
-    { nodo: "llenos", nota: "47 // 12 = 3 buses llenos · 47 % 12 = 11 sobran" },
-    { nodo: "buses", nota: "(47 + 11) // 12 = 58 // 12 = 4 buses" },
-    { nodo: "libres", nota: "4 × 12 − 47 = 1 asiento libre" },
-    { nodo: "imprime", nota: "Buses llenos: 3 · Alumnos que sobran: 11 · Buses a contratar: 4 · Asientos libres: 1" },
-    { nodo: "fin", nota: "Fin: 4 buses, nadie se queda en tierra" }
-  ];
-  var TEXTO_RECORRER = "▶ Seguir el diagrama con 47 alumnos";
-  $("recorrer").addEventListener("click", function () {
-    if (recorrido) { recorrido.detener(); recorrido = null; $("recorrer").textContent = TEXTO_RECORRER; return; }
-    $("recorrer").textContent = "⏸ Detener";
-    recorrido = flujo.recorrer(PASOS_FLUJO, {
-      intervalo: reducir ? 1600 : 1100,
-      alPaso: function (p) { $("recorrido-nota").textContent = p.nota; },
-      alTerminar: function () { recorrido = null; $("recorrer").textContent = "↺ Seguirlo otra vez"; }
-    });
-  });
-
   /* ---------- 4. El código en acción ---------- */
-  function generar(d) {
+  function generar(d, version) {
+    var parejo = version === 1, mas = parejo ? 2 : 0;
     var pasos = [];
     var vars = {};
     var est = { alumnos: null, asientos: null, buses: 0, sentados: 0, fantasmas: 0, sobra: false, libres: false };
@@ -576,20 +595,45 @@ Asientos libres: 0</td></tr>
       cuenta: buses + " * " + s + " - " + a + " = " + libres,
       nota: "En " + buses + (buses === 1 ? " bus caben " : " buses caben ") + (buses * s) + "; van " + a + ". Quedan <strong>" + libres + (libres === 1 ? " asiento libre" : " asientos libres") + "</strong>, marcados en rojo." });
 
-    paso({ linea: 7, salida: "Buses llenos: " + llenos, lee: ["llenos"], capitulo: "Mostrar", nota: "Ahora se imprime todo con f-strings." });
-    paso({ linea: 8, salida: "Alumnos que sobran: " + sobran, lee: ["sobran"], nota: "Los que no completaban un bus." });
-    paso({ linea: 9, salida: "Buses a contratar: " + buses, lee: ["buses"], nota: "La respuesta que buscaba la profesora." });
+    if (parejo) {
+      var por = div(a, buses), uno = a % buses;
+      vars.por_bus = por; est.parejo = por; est.sentados = por * buses; est.libres = false;
+      paso({ linea: 7, escribe: "por_bus", lee: ["alumnos", "buses"], capitulo: "Repartir parejo", pausa: true,
+        cuenta: a + " // " + buses + " = " + por,
+        nota: "Ahora se divide entre los <strong>buses</strong>, no entre los asientos: <code>" + a + " // " + buses + "</code> da <strong>" + por + "</strong> en cada bus." + (uno ? " " + (uno === 1 ? "Uno espera" : uno + " esperan") + " en la fila." : "") });
+      vars.uno_mas = uno; est.unoMas = uno; est.sentados = a; est.libres = true;
+      paso({ linea: 8, escribe: "uno_mas", lee: ["alumnos", "buses"], pausa: true,
+        cuenta: a + " % " + buses + " = " + uno,
+        nota: uno
+          ? "<code>" + a + " % " + buses + "</code> da <strong>" + uno + "</strong>: los que esperaban suben de a uno. " + (uno === 1 ? "Un bus lleva " : uno + " buses llevan ") + (por + 1) + (buses - uno === 1 ? " y el otro, " : " y los otros, ") + por + "."
+          : "<code>" + a + " % " + buses + "</code> da <strong>0</strong>: nadie espera. " + (buses === 1 ? "Van todos en un solo bus." : "Todos los buses llevan " + por + ".") });
+    }
+
+    paso({ linea: 7 + mas, salida: "Buses llenos: " + llenos, lee: ["llenos"], capitulo: "Mostrar", nota: "Ahora se imprime todo con f-strings." });
+    paso({ linea: 8 + mas, salida: "Alumnos que sobran: " + sobran, lee: ["sobran"], nota: "Los que no completaban un bus." });
+    paso({ linea: 9 + mas, salida: "Buses a contratar: " + buses, lee: ["buses"], nota: "La respuesta que buscaba la profesora." });
+    if (parejo) {
+      paso({ linea: 12, salida: "Asientos libres: " + libres, lee: ["libres"], nota: "Los asientos libres son los mismos: solo cambia quién va en cada bus." });
+      paso({ linea: 13, salida: "En cada bus: " + por, lee: ["por_bus"], nota: "Cuántos van, por lo menos, en cada bus." });
+      var ultimo = sobran || s;   // cuántos irían en el último bus llenando uno por uno
+      paso({ linea: 14, salida: "Buses con uno más: " + uno, lee: ["uno_mas"], capitulo: "Fin", pausa: true, fin: true, flecha: false,
+        nota: ultimo < por
+          ? "Los mismos " + buses + " buses, pero ahora llevan " + (uno ? por + " o " + (por + 1) : por) + " cada uno. Llenando uno por uno, el último llevaba " + (ultimo === 1 ? "<strong>un solo alumno</strong>." : ultimo + ".")
+          : "Salen los mismos " + (buses === 1 ? "asientos que antes: con un solo bus no hay nada que repartir." : "buses, y el reparto casi no cambia: el último ya iba casi lleno.") + " Prueba con <strong>49</strong>." });
+      return pasos;
+    }
     var solo = sobran === 1 && llenos > 0;
     paso({ linea: 10, salida: "Asientos libres: " + libres, lee: ["libres"], capitulo: "Fin", pausa: true, fin: true, flecha: false,
+      probar: solo ? { version: 1, texto: "Repartir parejo ▸" } : null,
       nota: solo
-        ? "Listo: " + buses + " buses y " + libres + " asientos libres. Pero mira el último bus: <strong>un alumno va solo</strong>. El bloque 6 cuenta cómo repartirlos parejo."
+        ? "Listo: " + buses + " buses y " + libres + " asientos libres. Pero mira el último bus: <strong>un alumno va solo</strong>."
         : "Listo: <strong>" + buses + (buses === 1 ? " bus" : " buses") + "</strong> y " + libres + (libres === 1 ? " asiento libre" : " asientos libres") + ". Cada línea corrió una sola vez (×1 en el mapa de calor): sin decisiones ni vueltas." });
     return pasos;
   }
 
   /* La escena: la fila y la cochera */
   var escena = (function () {
-    var colaEl, colaRot, cuentaEl, flota, resumen;
+    var raiz, colaEl, colaRot, cuentaEl, flota, resumen;
     function crear(cont) {
       cont.innerHTML =
         '<div class="cochera">' +
@@ -598,6 +642,7 @@ Asientos libres: 0</td></tr>
         '  <div><p class="cochera__rotulo">Cochera</p><div class="flota" aria-label="Los buses"></div></div>' +
         '  <p class="cochera__resumen" aria-live="polite"></p>' +
         "</div>";
+      raiz = cont;
       colaEl = cont.querySelector(".cola");
       colaRot = cont.querySelector(".cochera__rotulo b");
       cuentaEl = cont.querySelector(".cochera__cuenta");
@@ -615,7 +660,8 @@ Asientos libres: 0</td></tr>
       var e = p ? p.est : { alumnos: null };
       // Dónde estaba cada alumno (para hacerlos viajar de la fila a su asiento)
       var antes = {};
-      if (op.animar) colaEl.querySelectorAll(".alumno[data-i]").forEach(function (x) { antes[x.getAttribute("data-i")] = x.getBoundingClientRect(); });
+      var reparte = p && p.est.parejo !== undefined;   // al repartir parejo, también cambian de bus
+      if (op.animar) (reparte ? raiz : colaEl).querySelectorAll(".alumno[data-i]").forEach(function (x) { antes[x.getAttribute("data-i")] = x.getBoundingClientRect(); });
       var habiaFantasmas = colaEl.querySelectorAll(".alumno--fantasma").length;
 
       // La fila
@@ -652,6 +698,7 @@ Asientos libres: 0</td></tr>
       } else {
         for (var k = 0; k < e.buses; k++) {
           var ocupados = Math.max(0, Math.min(s, (e.sentados || 0) - k * s));
+          if (e.parejo !== undefined) ocupados = e.parejo + (k < (e.unoMas || 0) ? 1 : 0);
           var b = bus(s, 0, { libres: e.libres });
           var num = document.createElement("span");
           num.className = "bus__num";
@@ -660,7 +707,8 @@ Asientos libres: 0</td></tr>
           var sillas = b.querySelectorAll(".asiento");
           for (var m = 0; m < ocupados; m++) {
             sillas[m].classList.remove("asiento--libre");
-            sillas[m].appendChild(alumno(k * s + m));
+            // Repartidos parejo, el «uno más» de cada bus es uno de los que esperaban en la fila
+            sillas[m].appendChild(alumno(e.parejo === undefined ? k * s + m : m < e.parejo ? k * e.parejo + m : e.buses * e.parejo + k));
           }
           if (op.animar && k >= previos) nacen.push(b);
           flota.appendChild(b);
@@ -673,6 +721,7 @@ Asientos libres: 0</td></tr>
           var r0 = antes[x.getAttribute("data-i")];
           if (!r0) return;
           var r1 = x.getBoundingClientRect();
+          if (Math.abs(r0.left - r1.left) < 1 && Math.abs(r0.top - r1.top) < 1) return;
           x.animate([
             { transform: "translate(" + (r0.left - r1.left) + "px, " + (r0.top - r1.top) + "px)" },
             { transform: "none" }
@@ -696,9 +745,11 @@ Asientos libres: 0</td></tr>
   var rep = Reproductor.crear($("reproductor"), {
     entradas: ENTRADAS,
     codigo: programa,
-    ideas: IDEAS,
+    versiones: [{ nombre: "Uno por uno" }, { nombre: "Parejo", cambia: [7, 8, 13, 14] }],
+    alVersion: function (v) { flujo.version(v); },
+    ideas: ideasDe,
     lineasDatos: [0, 1],
-    variables: ["alumnos", "asientos", "llenos", "sobran", "extra", "buses", "libres"],
+    variables: ["alumnos", "asientos", "llenos", "sobran", "extra", "buses", "libres", "por_bus", "uno_mas"],
     generar: generar,
     escena: escena,
     intervalo: 1300
@@ -745,7 +796,7 @@ Asientos libres: 0</td></tr>
     Python.escribir($("m-codigo"), [
       "buses = " + buses,
       "por_bus = alumnos // buses  # " + base,
-      "con_uno_mas = alumnos % buses  # " + mas
+      "uno_mas = alumnos % buses   # " + mas
     ]);
     function fila(el, cuantos) {
       el.textContent = "";
@@ -780,7 +831,9 @@ Asientos libres: 0</td></tr>
 
   $("ver-49").addEventListener("click", function () {
     rep.entrada(2);
+    rep.version(1);
     $("ejecucion").scrollIntoView({ behavior: reducir ? "auto" : "smooth" });
+    setTimeout(function () { rep.probar(1, 2); }, reducir ? 0 : 900);
   });
 
   Problemas.iniciar({ id: "problema-buses" });

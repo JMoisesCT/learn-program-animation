@@ -58,8 +58,15 @@ async function probarCatalogo(b) {
   }
 }
 
+// Los tres tamaños a la vez (cada uno en su página); lo que dice cada uno sale junto y en orden
 async function probarCaso(b) {
-  for (const [w, h] of TAMANOS) {
+  const informes = await Promise.all(TAMANOS.map(([w, h]) => probarTamano(b, w, h)));
+  informes.forEach((lineas) => console.log(lineas.join("\n")));
+}
+
+async function probarTamano(b, w, h) {
+    const lineas = [];
+    const decir = (...x) => lineas.push(x.join(" "));
     const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: reducir ? "reduce" : "no-preference" });
     const p = await ctx.newPage();
     const errores = [];
@@ -86,7 +93,7 @@ async function probarCaso(b) {
       }, id);
       const disponible = h - CABECERA;
       const mal = info.alto > disponible + 1 || info.ancho > w || info.cortes.length;
-      console.log(`${w}x${h} ${id}: alto ${info.alto}/${disponible}` + (info.ancho > w ? ` DESBORDA ${info.ancho}` : "") +
+      decir(`${w}x${h} ${id}: alto ${info.alto}/${disponible}` + (info.ancho > w ? ` DESBORDA ${info.ancho}` : "") +
         (info.cortes.length ? " CORTA " + info.cortes.join(" | ") : "") + (mal ? "  ← REVISAR" : ""));
       await p.screenshot({ path: path.join(CAPTURAS, `${caso}-${w}-${id}${sufijo}.png`) });
     }
@@ -106,24 +113,24 @@ async function probarCaso(b) {
       });
       return r;
     });
-    if (tocan.length) console.log(`  ${w}: líneas que llegan al mapa de calor ← REVISAR\n    ` + tocan.join("\n    "));
+    if (tocan.length) decir(`  ${w}: líneas que llegan al mapa de calor ← REVISAR\n    ` + tocan.join("\n    "));
 
     // Cada dato de entrada, paso a paso hasta el final (con cada versión del programa, si hay varias)
     const chips = await p.$$(".rep__chip");
     const versiones = await p.$$(".rep__version");
     for (let v = 0; v < Math.max(1, versiones.length); v++) {
-    if (versiones.length) { await versiones[v].click(); console.log(`  ${w}: versión «${await versiones[v].textContent()}»`); }
+    if (versiones.length) { await versiones[v].click(); decir(`  ${w}: versión «${await versiones[v].textContent()}»`); }
     for (let k = 0; k < chips.length; k++) {
       await chips[k].click();
       const total = await p.$eval(".rep__barra", (x) => Number(x.max) + 1);
-      for (let s = 0; s < total; s++) { await p.click(".rep__btn--paso"); await p.waitForTimeout(w < 1024 ? 120 : 220); }
+      for (let s = 0; s < total; s++) { await p.click(".rep__btn--paso"); await p.waitForTimeout(total > 60 ? 15 : w < 1024 ? 120 : 220); }
       await p.waitForTimeout(1200);
       const fin = await p.evaluate(() => ({
         nombre: document.querySelector(".rep__chip--activo").textContent,
         salida: [...document.querySelectorAll(".rep__salida-linea")].map((x) => x.textContent),
         restos: document.querySelectorAll("body > .vuelo, body > [class*='vuela']").length
       }));
-      console.log(`  ${fin.nombre}: ${fin.salida.join(" | ")}` + (fin.restos ? `  (quedaron ${fin.restos} vuelos) ← REVISAR` : ""));
+      decir(`  ${fin.nombre}: ${fin.salida.join(" | ")}` + (fin.restos ? `  (quedaron ${fin.restos} vuelos) ← REVISAR` : ""));
       if (w >= 1024) await p.screenshot({ path: path.join(CAPTURAS, `${caso}-${w}-rep${k}${v ? "-v" + v : ""}${sufijo}.png`) });
       // Rebobinar y saltar no debe romper la escena
       await p.$eval(".rep__barra", (x) => { x.value = "2"; x.dispatchEvent(new Event("input")); });
@@ -146,11 +153,11 @@ async function probarCaso(b) {
       await p.waitForTimeout(500);
       await p.click("#recorrer");
       await p.waitForTimeout(2500);
-      console.log("  recorrido:", await p.$eval("#recorrido-nota", (x) => x.textContent || "(sin nota)"));
+      decir("  recorrido:", await p.$eval("#recorrido-nota", (x) => x.textContent || "(sin nota)"));
     }
-    console.log(errores.length ? "  ERRORES:\n  " + errores.join("\n  ") : "  sin errores");
+    decir(errores.length ? "  ERRORES:\n  " + errores.join("\n  ") : "  sin errores");
     await ctx.close();
-  }
+    return lineas;
 }
 
 (async () => {
