@@ -32,12 +32,22 @@
      },                                   { animar: true si se avanzó un solo paso hacia adelante,
                                             datos, i, pasos }. Con animar: false, dibujar el
                                             estado de golpe (se llegó saltando o rebobinando).
+     versiones: [                         (opcional) el mismo programa en dos versiones, p. ej. el primer
+       { nombre: "Primer intento" },      intento que falla y el corregido: un selector sobre el código
+       { nombre: "Corregido", cambia: [4] }   las cambia sin perder los datos ni el paso. `cambia`:
+     ],                                   las líneas distintas (en verde). codigo, generar e ideas
+                                          reciben el número de versión: codigo(datos, version).
+                                          Un paso con probar: { version: 1, texto: "Probar el arreglo" }
+                                          pone en su nota un botón que pasa a esa versión y la ejecuta
+                                          desde la línea que cambia.
      formato: function (nombre, valor) {} (opcional) cómo se escribe un valor en su caja
      intervalo: 1000                      ms por paso a velocidad 1×
    });
 
    r.ir(i)        salta al paso i (-1 = antes de empezar)
    r.entrada(k)   elige los datos k
+   r.version(v)   elige la versión v del programa (si hay versiones)
+   r.probar(v, k) pasa a la versión v (con los datos k) y la ejecuta desde la línea que cambia
    r.pasos()      la ejecución actual (p. ej. para las preguntas de la página)
 
    Lo que muestra, además del código, la escena, las cajas y la consola:
@@ -136,6 +146,21 @@
     var rotCodigo = nuevo("p", "rep__rotulo rep__rotulo--codigo");
     rotCodigo.innerHTML = 'Código <span class="rep__rotulo-ayuda">la barra de cada línea: cuántas veces corrió</span>';
     colCodigo.appendChild(rotCodigo);
+    // Las versiones del programa (el primer intento y el corregido), sobre el código
+    var botonesVersion = [];
+    if (o.versiones && o.versiones.length > 1) {
+      var grupoV = nuevo("div", "rep__versiones");
+      grupoV.setAttribute("role", "group");
+      grupoV.setAttribute("aria-label", "Versión del programa");
+      botonesVersion = o.versiones.map(function (v, n) {
+        var b = nuevo("button", "rep__version", v.nombre);
+        b.type = "button";
+        b.addEventListener("click", function () { version(n); });
+        grupoV.appendChild(b);
+        return b;
+      });
+      colCodigo.appendChild(grupoV);
+    }
     var pre = nuevo("pre", "codigo");
     pre.setAttribute("aria-label", "Código del programa");
     colCodigo.appendChild(pre);
@@ -191,6 +216,7 @@
 
     /* ---------- Estado ---------- */
     var k = -1;           // entrada elegida
+    var ver = 0;          // versión del programa (0 si hay una sola)
     var datos = null;
     var pasos = [];
     var i = -1;           // paso que se ve
@@ -382,7 +408,7 @@
     var INICIO = "Toca <strong>▶</strong> para ver el programa correr, o arrastra la barra para ir a cualquier momento.";
     function contenidoNota(ps, n) {
       var paso = ps[n] || null;
-      return { cap: paso ? capituloDe(n, ps) : null, pausa: !!(paso && paso.pausa), texto: paso ? paso.nota || "" : INICIO };
+      return { cap: paso ? capituloDe(n, ps) : null, pausa: !!(paso && paso.pausa), texto: paso ? paso.nota || "" : INICIO, probar: (paso && paso.probar) || null };
     }
 
     function ponerNota(el, c) {
@@ -393,9 +419,15 @@
       var texto = nuevo("span", "rep__nota-texto");
       texto.innerHTML = c.texto;
       el.appendChild(texto);
+      if (c.probar) {
+        var b = nuevo("button", "rep__probar", c.probar.texto);
+        b.type = "button";
+        b.addEventListener("click", function () { probar(c.probar.version); });
+        el.appendChild(b);
+      }
     }
 
-    // Todas las notas distintas de todos los datos de entrada (se calculan una vez)
+    // Todas las notas distintas de todos los datos y versiones (se calculan una vez)
     var notasTodas = null;
     function notasDistintas() {
       if (notasTodas) return notasTodas;
@@ -409,10 +441,12 @@
         notasTodas.push(c);
       }
       agregar([], -1);
-      (o.entradas || []).forEach(function (e, m) {
-        var ps = pasos;
-        if (m !== k) { try { ps = o.generar(e.datos); } catch (err) { ps = []; } }
-        for (var n = 0; n < ps.length; n++) agregar(ps, n);
+      (o.versiones || [null]).forEach(function (_, v) {
+        (o.entradas || []).forEach(function (e, m) {
+          var ps = pasos;
+          if (m !== k || v !== ver) { try { ps = o.generar(e.datos, v); } catch (err) { ps = []; } }
+          for (var n = 0; n < ps.length; n++) agregar(ps, n);
+        });
       });
       return notasTodas;
     }
@@ -562,10 +596,29 @@
         c.setAttribute("aria-checked", String(m === k));
         c.classList.toggle("rep__chip--activo", m === k);
       });
-      Python.escribir(pre, o.codigo(datos));
+      escribirCodigo(cambia);
+      pasos = o.generar(datos, ver);
+      prepararBarra();
+      if (o.escena && o.escena.reiniciar) o.escena.reiniciar(datos);
+      ir(-1);
+      medirTodo();
+    }
+
+    function medirTodo() {
+      requestAnimationFrame(function () { medirCalores(); reservarNota(); reservarVars(); });
+    }
+
+    function prepararBarra() {
+      barra.min = "-1";
+      barra.max = String(pasos.length - 1);
+      pintarMarcas();
+    }
+
+    function escribirCodigo(cambia) {
+      Python.escribir(pre, o.codigo(datos, ver));
       // Cada línea con el color del paso de la idea que resuelve
       if (o.ideas) lineas().forEach(function (l, m) {
-        var n = typeof o.ideas === "function" ? o.ideas(datos)[m] : o.ideas[m];
+        var n = typeof o.ideas === "function" ? o.ideas(datos, ver)[m] : o.ideas[m];
         if (n) l.setAttribute("data-idea", String(n));
       });
       (o.lineasDatos || []).forEach(function (m) {
@@ -574,13 +627,41 @@
         l.classList.add("linea--datos");
         if (cambia && !reducir()) { void l.offsetWidth; l.classList.add("linea--datos-cambia"); }
       });
-      pasos = o.generar(datos);
-      barra.min = "-1";
-      barra.max = String(pasos.length - 1);
-      pintarMarcas();
-      if (o.escena && o.escena.reiniciar) o.escena.reiniciar(datos);
-      ir(-1);
-      requestAnimationFrame(function () { medirCalores(); reservarNota(); reservarVars(); });
+      cambiadas().forEach(function (m) { if (lineas()[m]) lineas()[m].classList.add("linea--corregida"); });
+      botonesVersion.forEach(function (b, m) {
+        b.setAttribute("aria-pressed", String(m === ver));
+        b.classList.toggle("rep__version--activa", m === ver);
+      });
+    }
+
+    /* ---------- Versiones del programa ---------- */
+    function cambiadas() { return (o.versiones && o.versiones[ver] && o.versiones[ver].cambia) || []; }
+
+    // Los mismos datos y el mismo momento: solo cambia el programa
+    function version(v) {
+      if (!o.versiones || !o.versiones[v] || v === ver) return;
+      detener();
+      var alFinal = i >= 0 && i >= pasos.length - 1;
+      ver = v;
+      escribirCodigo(false);
+      if (!reducir()) cambiadas().forEach(function (m) { if (lineas()[m]) lineas()[m].classList.add("linea--corregida-entra"); });
+      pasos = o.generar(datos, ver);
+      prepararBarra();
+      ir(alFinal ? pasos.length - 1 : i);
+      medirTodo();
+    }
+
+    // Ejecuta la versión v desde justo antes de la primera línea que cambia
+    function probar(v, n) {
+      if (n !== undefined && n !== k) entrada(n);
+      version(v);
+      if (pestanas.offsetParent) vista("codigo");
+      var desde = 0;
+      while (desde < pasos.length && cambiadas().indexOf(pasos[desde].linea) === -1) desde++;
+      detener();
+      ir(desde < pasos.length ? desde - 1 : -1);
+      reproducir();
+      bPlay.focus({ preventScroll: true });   // el botón de la nota ya no está
     }
 
     /* ---------- Eventos ---------- */
@@ -616,6 +697,8 @@
     return {
       ir: function (n) { detener(); ir(n); },
       entrada: entrada,
+      version: version,
+      probar: probar,
       pasos: function () { return pasos; },
       datos: function () { return datos; },
       detener: detener,
