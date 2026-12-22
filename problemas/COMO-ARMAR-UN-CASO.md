@@ -83,6 +83,8 @@ Siete `.panel`; **cada uno cabe en una pantalla** (1366×657, 1280×800 y 390×8
 - **Verificar con python3** cada salida de cada dato de entrada, y cada número que aparezca en la página (demos, tablas, detalles). Los mensajes de error, copiados de lo que imprime python3 (con sus `~~~^^^`).
 - **Los decimales como los escribe Python**: un `float` entero se escribe `100.0`; una división inexacta, `33.333333333333336`; `45.9 + 4.59` da `50.489999999999995`. Usar la opción `formato` del reproductor (ver `py(v, esFloat)` en la cuenta). JavaScript da los mismos números si las cuentas se hacen en el mismo orden.
 
+- **El programa del bloque 4 cumple su enunciado** con todos los datos que la Entrada permite. Si a propósito se muestra un primer intento que falla (el reloj: con 9 + 3 dice «las 0»), **la versión corregida también se tiene que poder ejecutar**, no quedar en una línea suelta en los detalles. Para eso están las `versiones` del reproductor: `versiones: [{ nombre: "Primer intento" }, { nombre: "Corregido", cambia: [4] }]`, con `codigo(datos, version)` y `generar(datos, version)`; en el paso donde se ve el fallo, `probar: { version: 1, texto: "Probar el arreglo ▸" }` pone el botón en la nota (corta: en el móvil tiene que caber con el botón), y desde los detalles, `rep.probar(1, k)`. Uno de los Ejemplos del enunciado, el dato que falla. Plantilla: `problemas/reloj/index.html`.
+
 ## 6. La ejecución: datos y escena
 
 - **4 datos de entrada** con nombres cortos para los chips («47 alumnos · buses de 12», «48 justos», «9 + 3: ¿las 0?»): el normal, el exacto, el de borde y el que sorprende. El último suele terminar con una pausa que lo explica.

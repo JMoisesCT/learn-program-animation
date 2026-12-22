@@ -11,7 +11,7 @@
      dentro de una tarjeta (.concepto, .hoja-enunciado, la escena…);
    - no hay desborde horizontal ni errores de JavaScript o de consola;
    - ninguna línea del código del reproductor llega a las barras del mapa de calor;
-   - el reproductor llega al final con cada dato de entrada (imprime la consola, para
+   - el reproductor llega al final con cada dato de entrada y cada versión del programa (imprime la consola, para
      compararla con python3) y se puede saltar atrás y adelante;
    - el botón que recorre el diagrama de flujo funciona.
    Guarda capturas en capturas/<caso>-<ancho>-<bloque>.png (carpeta ignorada por git):
@@ -108,8 +108,11 @@ async function probarCaso(b) {
     });
     if (tocan.length) console.log(`  ${w}: líneas que llegan al mapa de calor ← REVISAR\n    ` + tocan.join("\n    "));
 
-    // Cada dato de entrada, paso a paso hasta el final
+    // Cada dato de entrada, paso a paso hasta el final (con cada versión del programa, si hay varias)
     const chips = await p.$$(".rep__chip");
+    const versiones = await p.$$(".rep__version");
+    for (let v = 0; v < Math.max(1, versiones.length); v++) {
+    if (versiones.length) { await versiones[v].click(); console.log(`  ${w}: versión «${await versiones[v].textContent()}»`); }
     for (let k = 0; k < chips.length; k++) {
       await chips[k].click();
       const total = await p.$eval(".rep__barra", (x) => Number(x.max) + 1);
@@ -121,10 +124,11 @@ async function probarCaso(b) {
         restos: document.querySelectorAll("body > .vuelo, body > [class*='vuela']").length
       }));
       console.log(`  ${fin.nombre}: ${fin.salida.join(" | ")}` + (fin.restos ? `  (quedaron ${fin.restos} vuelos) ← REVISAR` : ""));
-      if (w >= 1024) await p.screenshot({ path: path.join(CAPTURAS, `${caso}-${w}-rep${k}${sufijo}.png`) });
+      if (w >= 1024) await p.screenshot({ path: path.join(CAPTURAS, `${caso}-${w}-rep${k}${v ? "-v" + v : ""}${sufijo}.png`) });
       // Rebobinar y saltar no debe romper la escena
       await p.$eval(".rep__barra", (x) => { x.value = "2"; x.dispatchEvent(new Event("input")); });
       await p.$eval(".rep__barra", (x) => { x.value = x.max; x.dispatchEvent(new Event("input")); });
+    }
     }
     if (w < 1024) {
       for (const [n, v] of [[1, "escena"], [2, "codigo"], [3, "lado"]]) {

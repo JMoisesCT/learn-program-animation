@@ -6,6 +6,7 @@ Notas para retomar el trabajo en la siguiente sesión. Lo más reciente, arriba.
 
 Por orden de prioridad:
 
+000000. **Arreglos que no se pueden ejecutar en otros casos** (registro del 2026-12-22). El programa cumple su enunciado, pero el arreglo o la mejora del bloque 6 queda en unas líneas sueltas. Con las `versiones` del reproductor se podrían ejecutar: La cuenta (repartir los céntimos; la nota final ya manda al bloque 6), Buses (repartir parejo; igual), El triángulo (decimales con tolerancia), El día de mañana (revisar la fecha) y ¿Es primo? (probar hasta la raíz).
 00000. **Revisar que cada paso quepa también después de responder** (registros del 2026-11-19 y 2026-11-20). Ya hay herramienta: `node herramientas/responder-retos.js <lección> [todas]` (prueba las opciones de cada paso con «Comprobar», mide a 1366×657, 1280×800, 1024×700 y 390×844; tarda 1–5 min por lección). Arreglados: Variables y Condicionales (a mano), todo Bucles (con la herramienta, en los dos idiomas), Funciones (registro «Los retos de Funciones caben al responder») Recursión (registro «Curso en inglés: Recursión»; quedan la parte 2 del Candado y algunos ejercicios de A practicar, ver allí) , Texto a fondo, Listas, Otras estructuras, Búsquedas, Ordenar, Errores y Matrices (registros «Curso en inglés: …» de cada tema): **ya se pasó en todo el curso**, tema por tema, antes de traducir cada uno. La herramienta no responde los pasos con `<select>` (los retos de Dígitos y bases e Imprimir combinaciones, la potencia de Recursión que devuelve valores) ni los que piden tocar una línea antes de elegir (los «Encuentra el error» de A practicar: allí se cae en e3; hay un script suelto que los responde, ver el registro). Con `todas`, en el móvil las respuestas **malas** de Decidir en cada vuelta y Recorrer un texto aún se pasan unos 200–250 px (las cuatro opciones de código siguen a la vista, el mensaje queda bajo la pantalla): no se tocó, porque el alumno necesita ver las otras opciones para elegir otra; en escritorio las malas sí caben.
 0000a. **Lo que quedó de «Una consola que crece»** (registro del 2026-11-20). Probar con `node herramientas/llenar-consola.js` (escribe datos en las consolas que los piden; añadir los casos a su lista `CASOS`):
    - **Los juegos completos de los demás proyectos** con `BucleInput` (Funciones, Texto a fondo, Listas, Otras estructuras, Búsquedas, Ordenar, Errores, Matrices) y los pasos de llenar datos (Agregar y quitar, Volver a pedir un dato): no se probaron escribiendo hasta el final.
@@ -135,6 +136,13 @@ Por orden de prioridad:
 Con Playwright, que ya está en el entorno de la nube (`/opt/node-tools/node_modules/playwright`, Chromium en `/opt/pw-browsers`), sin instalar nada en el repo. Para los casos de Problemas resueltos, la prueba ya está en el repositorio: `node herramientas/probar-caso.js <caso>` (y `catalogo`). Para las lecciones, unos scripts sueltos (no guardados) recorren cada lección: marcan todo el progreso en `localStorage` (`lpa:progreso`), pulsan «Ejecutar línea» en cada paso, comprueban que no haya errores de JavaScript ni restos de animaciones, y sacan capturas en escritorio (1280 px) y móvil (390 px) en `capturas/`.
 
 ## Registro de cambios
+
+### 2026-12-22 · El reloj que da la vuelta: el programa corregido se puede ejecutar
+
+Lo notó el autor: con 9 + 3 el programa decía «Serán las 0» y el arreglo era una línea suelta en los detalles.
+- **`reproductor.js`: versiones de un programa** (`versiones`, `rep.version(v)`, `rep.probar(v, k)` y `probar` en un paso). Selector «Primer intento / Corregido» sobre el código, la línea que cambia en verde y un botón «Probar el arreglo ▸» en la nota del fallo. Los casos sin `versiones` no cambian. `probar-caso.js` ejecuta cada dato con cada versión.
+- **Enunciado del reloj**: el segundo ejemplo es 9 + 3 → «Serán las 12», y «Vueltas» son las veces que la aguja marca las 12, contando salida y llegada (antes, «vueltas completas», que con 9 + 5 o saliendo a las 12 no cuadraba con `total // 12`). Comprobado contando hora por hora con python3 (1 a 12, hasta 399 horas).
+- **Detalles**: «Mil horas» y «¿Y hacia atrás?» también daban 0 en vez de 12; ahora usan el arreglo.
 
 ### 2026-12-21 · Sliders que saltaban al moverlos
 
