@@ -63,8 +63,8 @@
     }
 
     @media (min-width: 641px) {
-      #flujo .flujo__nodo { font-size: 0.82rem; }
-      #flujo .flujo__nodo--decision { padding: 0.8em 1.5em; }
+      #flujo-caja .flujo__nodo { font-size: 0.82rem; }
+      #flujo-caja .flujo__nodo--decision { padding: 0.8em 1.5em; }
     }
     /* El diagrama deja lugar a su derecha para las flechas que vuelven */
     @media (min-width: 701px) { #flujo-caja { padding: 0 2.6rem 0 1.6rem; } }
@@ -161,7 +161,9 @@
     @media (max-width: 640px) {
       .mas { gap: var(--esp-3); }
       .mas__dibujo { padding: var(--esp-3); gap: var(--esp-2); }
-      .mas .codigo { font-size: 0.68rem; }
+      .mas .codigo { font-size: 0.68rem; margin-bottom: var(--esp-2); }
+      .mas p { margin-bottom: var(--esp-2); font-size: var(--texto-sm); }
+      #ver-decimales { min-height: 2.4rem; padding: 0.3rem 1rem; font-size: var(--texto-sm); }
       #decimales .caso-fin { margin-top: var(--esp-3); gap: var(--esp-2); }
       #decimales .caso-fin .btn { min-height: 2.6rem; padding: 0.35rem 1rem; font-size: var(--texto-sm); }
       .concepto .codigo .linea { padding-left: 2.3rem; padding-right: 0.5rem; }
@@ -371,7 +373,10 @@ c = 8</td><td>No se puede armar</td></tr>
               <li data-idea="1"><strong>Anota los palitos</strong> De menor a mayor: 3, 4 y 5.</li>
               <li data-idea="2"><strong>¿Cierran?</strong> Si los dos cortos juntos no son más largos que el largo (<code>a + b &lt;= c</code>), no se arma.</li>
               <li data-idea="3"><strong>¿Cuántos lados iguales?</strong> Tres: equilátero. Dos: isósceles. Ninguno: escaleno.</li>
-              <li data-idea="4"><strong>¿Tiene esquina recta?</strong> Si <code>a * a + b * b</code> es igual a <code>c * c</code>, es rectángulo.</li>
+              <li data-idea="4" class="segun-version">
+                <span data-version="0"><strong>¿Tiene esquina recta?</strong> Si <code>a * a + b * b</code> es igual a <code>c * c</code>, es rectángulo.</span>
+                <span data-version="1" class="segun-version__fuera"><strong>¿Tiene esquina recta?</strong> Resta los dos lados de la cuenta: si queda casi 0, es rectángulo.</span>
+              </li>
             </ol>
           </div>
         </div>
@@ -445,10 +450,11 @@ c = 8</td><td>No se puede armar</td></tr>
         <h2 class="panel__titulo"><span class="caso-n">6</span> ¿Y con decimales?</h2>
         <div class="mas carrusel-movil">
           <div class="aparece">
-            <p>Para la pared del salón, Tomás quiere un triángulo grande, en metros: <strong>0.5, 1.2 y 1.3</strong>. Es como el de 5, 12 y 13 (25 + 144 = 169): tiene esquina recta. Pero el programa solo dice «Triángulo escaleno».</p>
+            <p>Para la pared del salón, Tomás quiere un triángulo grande, en metros: <strong>0.5, 1.2 y 1.3</strong>. Es como el de 5, 12 y 13: tiene esquina recta. Pero el programa solo dice «Triángulo escaleno».</p>
             <p>En Python, <code>0.5 * 0.5 + 1.2 * 1.2</code> da <code>1.69</code>, pero <code>1.3 * 1.3</code> da <code>1.6900000000000002</code>. La computadora guarda los decimales en binario y casi nunca de forma exacta: <span class="resalta">con decimales, no se puede confiar en <code>==</code></span>.</p>
             <pre class="codigo" id="m-codigo" aria-label="El arreglo"></pre>
-            <p class="nota-margen" style="margin:0">El arreglo: si la diferencia es menor que una millonésima (0.000001), se cuenta como igual.</p>
+            <p class="nota-margen" style="margin:0 0 var(--esp-3)">El arreglo: una diferencia menor que una millonésima cuenta como igual.</p>
+            <p style="margin:0"><button type="button" class="btn btn-secundario" id="ver-decimales">Ejecutarlo con 0.5, 1.2 y 1.3 ↑</button></p>
           </div>
           <div class="mas__dibujo aparece">
             <h3>Prueba con decimales</h3>
@@ -603,7 +609,8 @@ c = 8</td><td>No se puede armar</td></tr>
 
       // Etiquetas, del lado de afuera de cada palito
       var off = g / 2 + letra * 0.75;
-      var corto = { a: o.cortas ? String(e.a) : "a = " + e.a, b: o.cortas ? String(e.b) : "b = " + e.b, c: o.cortas ? String(e.c) : "c = " + e.c };
+      var rot = e.rotulos || e;   // el dibujo puede ir a otra escala que los números
+      var corto = { a: (o.cortas ? "" : "a = ") + rot.a, b: (o.cortas ? "" : "b = ") + rot.b, c: (o.cortas ? "" : "c = ") + rot.c };
       function etiquetar(k, p, q, n) {
         // Del lado de afuera: si el palito está de pie, el texto cuelga hacia ese lado
         var ancla = n[0] < -0.3 ? "end" : n[0] > 0.3 ? "start" : "middle";
@@ -679,7 +686,8 @@ c = 8</td><td>No se puede armar</td></tr>
   }
 
   /* ---------- El programa ---------- */
-  function programa(d) {
+  // Versión 0: compara con == (con decimales puede fallar). Versión 1: con una tolerancia
+  function programa(d, version) {
     return [
       "a = " + d.a,
       "b = " + d.b,
@@ -695,11 +703,14 @@ c = 8</td><td>No se puede armar</td></tr>
       "    else:",
       '        tipo = "escaleno"',
       '    print(f"Triángulo {tipo}")',
-      "    if a * a + b * b == c * c:",
-      '        print("Y es rectángulo")'
-    ];
+    ].concat(version === 1 ? [
+      "    dif = a * a + b * b - c * c",
+      "    if dif < 0.000001 and dif > -0.000001:"
+    ] : [
+      "    if a * a + b * b == c * c:"
+    ], ['        print("Y es rectángulo")']);
   }
-  var IDEAS = [1, 1, 1, 0, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4];
+  var IDEAS = [1, 1, 1, 0, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4];
 
   /* ---------- 2. Demos ---------- */
   // La regla de los palitos: a = 3, b = 4 y el largo se mueve
@@ -804,18 +815,19 @@ c = 8</td><td>No se puede armar</td></tr>
   pintarD3([3, 4, 5]);
 
   /* ---------- 3. La idea: el diagrama de flujo ---------- */
-  var movil = window.matchMedia("(max-width: 700px)");
-  function opcionesFlujo(chico) {
+  // casi: la versión con tolerancia (dif casi 0 en vez de ==)
+  function opcionesFlujo(chico, casi) {
     var t = chico
       ? { datos: "anota <code>a</code>, <code>b</code>, <code>c</code>", d1: "¿<code>a+b &lt;= c</code>?", no: "«No se puede armar»",
           d2: "¿<code>a==b and b==c</code>?", equ: "equilátero", d3: "¿<code>a==b or b==c</code>?", iso: "isósceles", esc: "escaleno",
-          imp: "«Triángulo…»", d4: "¿<code>a*a+b*b == c*c</code>?", rect: "«Y es rectángulo»" }
+          imp: "el tipo", d4: "¿<code>a*a+b*b == c*c</code>?", rect: "rectángulo" }
       : { datos: "anota <code>a</code>, <code>b</code> y <code>c</code>", d1: "¿<code>a + b &lt;= c</code>?", no: "«No se puede armar»",
           d2: "¿<code>a == b and b == c</code>?", equ: '<code>tipo = "equilátero"</code>', d3: "¿<code>a == b or b == c</code>?",
           iso: '<code>tipo = "isósceles"</code>', esc: '<code>tipo = "escaleno"</code>', imp: "«Triángulo {tipo}»",
           d4: "¿<code>a*a + b*b == c*c</code>?", rect: "«Y es rectángulo»" };
     return {
-      fila: chico ? 38 : 40,
+      fila: chico ? 38 : casi ? 33 : 40,
+      aire: 15,
       anchoNodo: chico ? 118 : 230,
       columnas: chico ? [0.78, 1.22, 1] : [0.85, 1.45, 1.05],
       nodos: [
@@ -829,10 +841,15 @@ c = 8</td><td>No se puede armar</td></tr>
         { id: "iso", tipo: "proceso", texto: t.iso, col: 2, fila: 3, idea: 3 },
         { id: "esc", tipo: "proceso", texto: t.esc, col: 1, fila: 4, idea: 3 },
         { id: "imp", tipo: "datos", texto: t.imp, col: 2, fila: 4, idea: 3 },
-        { id: "d4", tipo: "decision", texto: t.d4, col: 1, fila: 5, idea: 4 },
-        { id: "rect", tipo: "datos", texto: t.rect, col: 2, fila: 5, idea: 4 },
-        { id: "fin", tipo: "fin", texto: "Fin", col: 1, fila: 6 }
-      ],
+      ].concat(casi ? [
+        { id: "dif", tipo: "proceso", texto: chico ? "<code>dif = a*a+b*b-c*c</code>" : "<code>dif = a*a + b*b - c*c</code>", col: 1, fila: 5, idea: 4, clase: "flujo__nodo--corregido" },
+        { id: "d4", tipo: "decision", texto: "¿<code>dif</code> es casi 0?", col: 1, fila: 6, idea: 4, clase: "flujo__nodo--corregido" }
+      ] : [
+        { id: "d4", tipo: "decision", texto: t.d4, col: 1, fila: 5, idea: 4 }
+      ], [
+        { id: "rect", tipo: "datos", texto: t.rect, col: 2, fila: casi ? 6 : 5, idea: 4 },
+        { id: "fin", tipo: "fin", texto: "Fin", col: 1, fila: casi ? 7 : 6 }
+      ]),
       flechas: [
         { de: "ini", a: "datos" },
         { de: "datos", a: "d1" },
@@ -845,63 +862,58 @@ c = 8</td><td>No se puede armar</td></tr>
         { de: "equ", a: "imp", por: "derecha" },
         { de: "iso", a: "imp" },
         { de: "esc", a: "imp" },
-        { de: "imp", a: "d4" },
+      ].concat(casi ? [{ de: "imp", a: "dif" }, { de: "dif", a: "d4" }] : [{ de: "imp", a: "d4" }], [
         { de: "d4", a: "rect", texto: "sí" },
         { de: "d4", a: "fin", texto: "no" },
         { de: "rect", a: "fin" },
         { de: "no", a: "fin", por: "izquierda" }
-      ]
+      ])
     };
   }
-  var flujo = null, flujoVisto = false;
-  function armarFlujo() {
-    var caja = $("flujo-caja");
-    caja.textContent = "";
-    var el = document.createElement("div");
-    el.id = "flujo";
-    caja.appendChild(el);
-    flujo = Flujo.crear(el, opcionesFlujo(movil.matches));
-    if (flujoVisto) flujo.dibujar();
-  }
-  armarFlujo();
-  if (movil.addEventListener) movil.addEventListener("change", function () { detenerRecorrido(); armarFlujo(); });
-  Problemas.alVer($("flujo-caja"), function () { flujoVisto = true; flujo.dibujar(); });
-
-  var recorrido = null;
-  var PASOS_FLUJO = [
-    { nodo: "ini", nota: "Tomás saca tres palitos" },
-    { nodo: "datos", nota: "a = 3 · b = 4 · c = 5" },
-    { nodo: "d1", nota: "3 + 4 = 7. ¿7 <= 5? No: los palitos cierran" },
-    { nodo: "d2", nota: "¿3 == 4? No: no son los tres iguales" },
-    { nodo: "d3", nota: "3 == 4 no, 4 == 5 no: no hay dos iguales" },
-    { nodo: "esc", nota: "tipo = \"escaleno\"" },
-    { nodo: "imp", nota: "Triángulo escaleno" },
-    { nodo: "d4", nota: "9 + 16 = 25 y 5 * 5 = 25: sí, esquina recta" },
-    { nodo: "rect", nota: "Y es rectángulo" },
-    { nodo: "fin", nota: "Fin: escaleno y rectángulo" }
-  ];
-  var TEXTO_RECORRER = "▶ Seguir el diagrama con 3, 4 y 5";
-  function detenerRecorrido() {
-    if (recorrido) { recorrido.detener(); recorrido = null; }
-    $("recorrer").textContent = TEXTO_RECORRER;
-  }
-  $("recorrer").addEventListener("click", function () {
-    if (recorrido) { detenerRecorrido(); return; }
-    $("recorrer").textContent = "⏸ Detener";
-    recorrido = flujo.recorrer(PASOS_FLUJO, {
-      intervalo: reducir ? 1600 : 1100,
-      alPaso: function (p) { $("recorrido-nota").textContent = p.nota; },
-      alTerminar: function () { recorrido = null; $("recorrer").textContent = "↺ Seguirlo otra vez"; }
-    });
+  var flujo = Flujo.versiones($("flujo-caja"), {
+    versiones: [
+      { nombre: "Con ==", opciones: function (chico) { return opcionesFlujo(chico, false); }, texto: "▶ Seguir el diagrama con 3, 4 y 5", pasos: [
+        { nodo: "ini", nota: "Tomás saca tres palitos" },
+        { nodo: "datos", nota: "a = 3 · b = 4 · c = 5" },
+        { nodo: "d1", nota: "3 + 4 = 7. ¿7 <= 5? No: los palitos cierran" },
+        { nodo: "d2", nota: "¿3 == 4? No: no son los tres iguales" },
+        { nodo: "d3", nota: "3 == 4 no, 4 == 5 no: no hay dos iguales" },
+        { nodo: "esc", nota: "tipo = \"escaleno\"" },
+        { nodo: "imp", nota: "Triángulo escaleno" },
+        { nodo: "d4", nota: "9 + 16 = 25 y 5 * 5 = 25: sí, esquina recta" },
+        { nodo: "rect", nota: "Y es rectángulo" },
+        { nodo: "fin", nota: "Fin: escaleno y rectángulo" }
+      ] },
+      { nombre: "Con tolerancia", opciones: function (chico) { return opcionesFlujo(chico, true); }, texto: "▶ Seguirlo con 0.5, 1.2 y 1.3", pasos: [
+        { nodo: "ini", nota: "Tomás mide en metros" },
+        { nodo: "datos", nota: "a = 0.5 · b = 1.2 · c = 1.3" },
+        { nodo: "d1", nota: "0.5 + 1.2 = 1.7. ¿1.7 <= 1.3? No: cierran" },
+        { nodo: "d2", nota: "¿0.5 == 1.2? No: no son los tres iguales" },
+        { nodo: "d3", nota: "0.5 == 1.2 no, 1.2 == 1.3 no" },
+        { nodo: "esc", nota: "tipo = \"escaleno\"" },
+        { nodo: "imp", nota: "Triángulo escaleno" },
+        { nodo: "dif", nota: "dif = 1.69 - 1.6900000000000002" },
+        { nodo: "d4", nota: "Una diferencia diminuta: sí, es casi 0" },
+        { nodo: "rect", nota: "Y es rectángulo" },
+        { nodo: "fin", nota: "Fin: escaleno y rectángulo" }
+      ] }
+    ],
+    boton: $("recorrer"),
+    nota: $("recorrido-nota"),
+    movil: "(max-width: 700px)",
+    intervalo: reducir ? 1600 : 1100,
+    alCambiar: function (v) { rep.version(v); }
   });
+  Problemas.alVer($("flujo-caja"), function () { flujo.dibujar(); });
 
   /* ---------- 4. El código en acción ---------- */
   function cod(t) { return "<code>" + t + "</code>"; }
 
-  function generar(d) {
-    var A = d.a, B = d.b, C = d.c;
+  function generar(d, version) {
+    var A = d.a, B = d.b, C = d.c, metros = !!d.metros;
+    var U = metros ? " m" : " cm", Z = d.escala || 1;   // Z: solo para el dibujo (1.3 m se vería diminuto)
     var pasos = [], vars = {};
-    var est = { a: A, b: B, c: C, vistos: 0, pose: "parados", arcos: false, iguales: [], recto: false, resalta: [], pie: "Tomás saca los palitos", clase: "" };
+    var est = { a: A * Z, b: B * Z, c: C * Z, rotulos: { a: A, b: B, c: C }, vistos: 0, pose: "parados", arcos: false, iguales: [], recto: false, resalta: [], pie: "Tomás saca los palitos", clase: "" };
     function paso(p) {
       p.vars = JSON.parse(JSON.stringify(vars));
       p.est = JSON.parse(JSON.stringify(est));
@@ -910,7 +922,9 @@ c = 8</td><td>No se puede armar</td></tr>
 
     vars.a = A; est.vistos = 1; est.resalta = ["a"];
     paso({ linea: 0, escribe: "a", capitulo: "Los palitos", cuenta: "a = " + A,
-      nota: "Tomás saca el palito más corto: " + cod("a = " + A) + ". Las medidas van en cm, de menor a mayor." });
+      nota: "Tomás saca el palito más corto: " + cod("a = " + A) + ". " + (metros
+        ? "Esta vez mide en <strong>metros</strong>. El enunciado pide enteros: ¿funcionará con decimales?"
+        : "Las medidas van en cm, de menor a mayor.") });
     vars.b = B; est.vistos = 2; est.resalta = ["b"];
     paso({ linea: 1, escribe: "b", cuenta: "b = " + B,
       nota: "El del medio: " + cod("b = " + B) + "." + (A === B ? " Mide lo mismo que " + cod("a") + "." : "") });
@@ -982,16 +996,35 @@ c = 8</td><td>No se puede armar</td></tr>
       nota: "El f-string cambia " + cod("{tipo}") + " por <strong>" + tipo + "</strong>." });
 
     // ¿Esquina recta?
-    var sa = A * A, sb = B * B, sc = C * C, recto = sa + sb === sc;
+    var sa = A * A, sb = B * B, sc = C * C, igual = sa + sb === sc;
+    var dif = sa + sb - sc, casi = dif < 0.000001 && dif > -0.000001;
+    var recto = version === 1 ? casi : igual;
+    var seEquivoca = casi && !igual;   // con ==, los decimales no salen justos
+    if (version === 1) {
+      vars.dif = dif;
+      paso({ linea: 14, lee: ["a", "b", "c"], escribe: "dif", capitulo: "¿Esquina recta?", pausa: seEquivoca,
+        cuenta: seEquivoca ? sa + sb + " - " + sc : sa + " + " + sb + " - " + sc + " = " + dif,
+        nota: seEquivoca
+          ? "No sale 0 justo: " + cod("dif") + " vale " + cod(String(dif)) + ". Ese " + cod("e-16") + " quiere decir que el número empieza 16 lugares después del punto: casi nada."
+          : "En vez de comparar, resta: " + cod(sa + " + " + sb + " - " + sc) + " da <strong>" + dif + "</strong>." });
+    }
     est.recto = recto;
-    est.pie = "Triángulo " + tipo + (recto ? " y rectángulo" : ", sin esquina recta");
+    est.pie = seEquivoca && !recto ? "El programa no ve la esquina recta" : "Triángulo " + tipo + (recto ? " y rectángulo" : ", sin esquina recta");
+    if (seEquivoca && !recto) est.clase = "no";
+    if (version === 1) return finCasi();
     var cuentaRecto = sa + " + " + sb + " == " + sc + " → " + py(recto);
+    if (seEquivoca) {
+      paso({ linea: 14, lee: ["a", "b", "c"], capitulo: "¿Esquina recta?", pausa: true, fin: true,
+        cuenta: sa + sb + " == " + sc + " → False", probar: { version: 1, texto: "Probar con tolerancia ▸" },
+        nota: "Es rectángulo, pero " + cod("c * c") + " da " + sc + ", no " + (sa + sb) + ": " + cod("==") + " <strong>falla</strong>." });
+      return pasos;
+    }
     if (recto) {
       paso({ linea: 14, lee: ["a", "b", "c"], capitulo: "¿Esquina recta?", cuenta: cuentaRecto,
         nota: "¿Tiene esquina recta? " + cod(A + " * " + A + " + " + B + " * " + B) + " da <strong>" + (sa + sb) + "</strong>, y " + cod(C + " * " + C) +
           " también: " + cod("True") + ". Por Pitágoras, la esquina entre los dos cortos es recta." });
       paso({ linea: 15, salida: "Y es rectángulo", pausa: true, fin: true, cuenta: "",
-        nota: "Con " + A + ", " + B + " y " + C + " cm sale un <strong>triángulo " + tipo + " y rectángulo</strong>, como una escuadra. Las líneas con ×0 no corrieron con estos palitos." });
+        nota: "Con " + A + ", " + B + " y " + C + U + " sale un <strong>triángulo " + tipo + " y rectángulo</strong>, como una escuadra. Las líneas con ×0 no corrieron con estos palitos." });
     } else {
       paso({ linea: 14, lee: ["a", "b", "c"], capitulo: "¿Esquina recta?", pausa: true, fin: true, cuenta: cuentaRecto,
         nota: "¿Tiene esquina recta? " + cod(A + " * " + A + " + " + B + " * " + B) + " da <strong>" + (sa + sb) + "</strong> y " + cod(C + " * " + C) +
@@ -999,6 +1032,19 @@ c = 8</td><td>No se puede armar</td></tr>
           cod("print") + " tiene ×0: con estos palitos no corrió." });
     }
     return pasos;
+
+    // La versión con tolerancia: ¿dif es casi 0?
+    function finCasi() {
+      paso({ linea: 15, lee: ["dif"], pausa: true, fin: !recto, cuenta: "¿dif es casi 0? → " + py(recto),
+        nota: recto
+          ? cod("dif") + " está entre " + cod("-0.000001") + " y " + cod("0.000001") + ": " + cod("True") + ". " + (seEquivoca ? "Una diferencia tan chica se cuenta como igual." : "Aquí da 0 justo, y 0 también está entre los dos.")
+          : cod("dif") + " vale " + dif + ", muy lejos de 0: " + cod("False") + ". La tolerancia no confunde números que sí son distintos: <strong>" + tipo + "</strong>, sin esquina recta." });
+      if (recto) paso({ linea: 16, salida: "Y es rectángulo", pausa: true, fin: true, cuenta: "",
+        nota: seEquivoca
+          ? "Ahora sí: con " + A + ", " + B + " y " + C + U + " sale un <strong>triángulo " + tipo + " y rectángulo</strong>, lo mismo que con 5, 12 y 13."
+          : "Lo mismo que con " + cod("==") + ": con enteros, los dos aciertan. Prueba con <strong>0.5, 1.2 y 1.3</strong>." });
+      return pasos;
+    }
   }
 
   /* La escena: el largo abajo y los dos cortos que giran para tocarse */
@@ -1016,7 +1062,8 @@ c = 8</td><td>No se puede armar</td></tr>
     }
     function reiniciar(d) { datos = d; palos.olvidar(); }
     function pintar(p, op) {
-      var e = p ? p.est : { a: datos.a, b: datos.b, c: datos.c, vistos: 0, pose: "parados", pie: "Tomás saca los palitos", clase: "" };
+      var z = datos.escala || 1;
+      var e = p ? p.est : { a: datos.a * z, b: datos.b * z, c: datos.c * z, rotulos: datos, vistos: 0, pose: "parados", pie: "Tomás saca los palitos", clase: "" };
       cuentaEl.textContent = p && p.cuenta ? p.cuenta : "";
       palos.pintar(e, op.animar, Math.max(350, Math.min(1100, (op.intervalo || 1300) * 0.85)));
       pie.textContent = e.pie;
@@ -1029,15 +1076,19 @@ c = 8</td><td>No se puede armar</td></tr>
     { nombre: "3, 4 y 5", datos: { a: 3, b: 4, c: 5 } },
     { nombre: "5, 5 y 8", datos: { a: 5, b: 5, c: 8 } },
     { nombre: "2, 3 y 8 · no llegan", datos: { a: 2, b: 3, c: 8 } },
-    { nombre: "2, 3 y 5 · el borde", datos: { a: 2, b: 3, c: 5 } }
+    { nombre: "2, 3 y 5 · el borde", datos: { a: 2, b: 3, c: 5 } },
+    { nombre: "0.5, 1.2 y 1.3 · en metros", datos: { a: 0.5, b: 1.2, c: 1.3, metros: true, escala: 4 } }
   ];
 
-  Reproductor.crear($("reproductor"), {
+  var rep = Reproductor.crear($("reproductor"), {
     entradas: ENTRADAS,
     codigo: programa,
+    versiones: [{ nombre: "Con ==" }, { nombre: "Con tolerancia", cambia: [14, 15] }],
+    alVersion: function (v) { flujo.version(v); },
     ideas: IDEAS,
     lineasDatos: [0, 1, 2],
-    variables: ["a", "b", "c", "tipo"],
+    variables: ["a", "b", "c", "tipo", "dif"],
+    formato: function (nombre, v) { return typeof v === "number" ? String(v) : Reproductor.python(v); },
     generar: generar,
     escena: escena,
     intervalo: 1300
@@ -1164,6 +1215,13 @@ c = 8</td><td>No se puede armar</td></tr>
   }
   elegir($("m-chips"), function (b) { pintarDecimales(Number(b.getAttribute("data-k"))); });
   pintarDecimales(1);
+
+  $("ver-decimales").addEventListener("click", function () {
+    rep.entrada(4);
+    rep.version(1);
+    $("ejecucion").scrollIntoView({ behavior: reducir ? "auto" : "smooth" });
+    setTimeout(function () { rep.probar(1, 4); }, reducir ? 0 : 900);
+  });
 
   Problemas.iniciar({ id: "problema-triangulo" });
 })();

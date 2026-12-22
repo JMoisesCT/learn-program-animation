@@ -40,6 +40,7 @@
                                           Un paso con probar: { version: 1, texto: "Probar el arreglo" }
                                           pone en su nota un botón que pasa a esa versión y la ejecuta
                                           desde la línea que cambia.
+     alVersion: function (v) {}           (opcional) se eligió otra versión (el diagrama la sigue)
      formato: function (nombre, valor) {} (opcional) cómo se escribe un valor en su caja
      intervalo: 1000                      ms por paso a velocidad 1×
    });
@@ -159,7 +160,10 @@
         grupoV.appendChild(b);
         return b;
       });
-      colCodigo.appendChild(grupoV);
+      // En su propia fila, que se queda arriba cuando el código se desplaza
+      var filaV = nuevo("div", "rep__versiones-fila");
+      filaV.appendChild(grupoV);
+      colCodigo.appendChild(filaV);
     }
     var pre = nuevo("pre", "codigo");
     pre.setAttribute("aria-label", "Código del programa");
@@ -341,6 +345,7 @@
         var v = caja(nombre);
         var h = historia(nombre);
         v.valor.textContent = h[h.length - 1];
+        v.valor.classList.toggle("rep__var-valor--largo", h[h.length - 1].length > 19);
         if (v.valor.textContent.length > 11) v.caja.classList.add("rep__var--largo");
         h.slice(Math.max(0, h.length - 4), -1).forEach(function (t) {
           v.rastro.appendChild(nuevo("s", null, t));
@@ -637,18 +642,29 @@
     /* ---------- Versiones del programa ---------- */
     function cambiadas() { return (o.versiones && o.versiones[ver] && o.versiones[ver].cambia) || []; }
 
-    // Los mismos datos y el mismo momento: solo cambia el programa
+    // Los mismos datos y el mismo momento: solo cambia el programa. Si las dos ejecuciones no
+    // miden lo mismo, el paso i puede ser otro momento: se queda, como mucho, justo antes de
+    // la primera línea distinta
     function version(v) {
       if (!o.versiones || !o.versiones[v] || v === ver) return;
       detener();
       var alFinal = i >= 0 && i >= pasos.length - 1;
+      var antes = pasos, codigoAntes = o.codigo(datos, ver);
       ver = v;
       escribirCodigo(false);
       if (!reducir()) cambiadas().forEach(function (m) { if (lineas()[m]) lineas()[m].classList.add("linea--corregida-entra"); });
       pasos = o.generar(datos, ver);
       prepararBarra();
-      ir(alFinal ? pasos.length - 1 : i);
+      var hasta = i;
+      if (alFinal) hasta = pasos.length - 1;
+      else if (antes.length !== pasos.length) {
+        var codigoAhora = o.codigo(datos, ver), m = 0;
+        while (m < i + 1 && m < pasos.length && codigoAntes[antes[m].linea].trim() === codigoAhora[pasos[m].linea].trim()) m++;
+        hasta = m - 1;
+      }
+      ir(hasta);
       medirTodo();
+      if (o.alVersion) o.alVersion(ver);
     }
 
     // Ejecuta la versión v desde justo antes de la primera línea que cambia

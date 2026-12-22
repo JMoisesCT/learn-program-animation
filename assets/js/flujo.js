@@ -15,9 +15,13 @@
        { de: "hay", a: "fin", texto: "no" },
        { de: "resta", a: "hay", por: "izquierda", carril: 0 },   vuelve arriba rodeando por un
                                                                  lado; clase: "…" (opcional) en el grupo
-       …                                                         lado (carril: más afuera)
+                                                                 lado (carril: más afuera)
+       { de: "alto", a: "hay", por: "baja" },                    baja por la derecha y entra por encima
+       { de: "suma", a: "hay", por: "arriba" },                  sube derecho y entra por el costado
+       …
      ],
      fila: 72,                          alto mínimo de cada fila (px; crece si un texto ocupa más)
+     aire: 20,                          (opcional) lugar libre entre filas si un nodo es más alto que la suya
      columnas: [0.4, 1.6, 1],           (opcional) ancho relativo de cada columna; por defecto, iguales
      anchoNodo: 210                     ancho máximo de un nodo (px)
    });
@@ -28,6 +32,25 @@
                            una ficha recorre el diagrama: cada paso ilumina su nodo y la flecha
                            por la que llegó. Devuelve { detener }.
    Los nodos con idea llevan data-idea (problemas.js los enlaza con los pasos de la idea).
+
+   Un programa con dos versiones (el primer intento y el corregido) tiene dos diagramas:
+
+   var d = Flujo.versiones(caja, {
+     versiones: [{
+       nombre: "Primer intento",        el mismo nombre que en el reproductor
+       opciones: { nodos, flechas… },   las de Flujo.crear, o una función (chico) que las da
+       pasos: [{ nodo, nota }, …],      lo que recorre el botón
+       texto: "▶ Seguir el diagrama con 9 + 30"
+     }, { … }],                         los nodos que cambian llevan clase: "flujo__nodo--corregido"
+     boton: el, nota: el,               el botón que recorre el diagrama y dónde va su nota
+     intervalo: 1100,
+     movil: "(max-width: 700px)",       (opcional) cuándo «chico» es true; al cambiar, se arma otra vez
+     alCambiar: function (v) {}         al elegir otra versión (p. ej. pasarla al reproductor)
+   });
+   d.dibujar()   dibuja el diagrama de la versión elegida
+   d.version(v)  elige la versión (el reproductor avisa con su alVersion)
+   Los dos diagramas ocupan el mismo lugar (la página no se mueve al cambiar). En el mismo
+   bloque, lo que lleve data-version="0" o "1" dentro de un .segun-version cambia con ellos.
 */
 (function () {
   "use strict";
@@ -119,7 +142,7 @@
         if (x.n.tipo === "decision") rombo(x.el, maxAncho);
         x.cx = inicioCol[x.n.col] + anchoCol / 2;
         // Si un texto se parte en varias líneas (pantalla angosta), su fila crece
-        altos[x.n.fila] = Math.max(altos[x.n.fila], x.el.offsetHeight + 20);
+        altos[x.n.fila] = Math.max(altos[x.n.fila], x.el.offsetHeight + (o.aire || 20));
       });
       var tope = [], y = 0;
       altos.forEach(function (h, f) { tope[f] = y; y += h; });
@@ -141,6 +164,13 @@
           var xo = izq ? Math.min(a.izq, b.izq) - sep : Math.max(a.der, b.der) + sep;
           var ax = izq ? a.izq : a.der, bx = izq ? b.izq : b.der;
           pts = [[ax, a.cy], [xo, a.cy], [xo, b.cy], [bx, b.cy]];
+        } else if (fl.f.por === "baja") {
+          // Baja por la derecha del nodo y vuelve por encima del destino, sin tocar lo que hay a su lado
+          var xb = a.der + sep, yb = b.arr - 7;
+          pts = [[a.der, a.cy], [xb, a.cy], [xb, yb], [b.cx, yb], [b.cx, b.arr]];
+        } else if (fl.f.por === "arriba") {
+          // Sube derecho desde el nodo y entra por el costado (una vuelta que pasa por otra columna)
+          pts = [[a.cx, a.arr], [a.cx, b.cy], [a.cx < b.cx ? b.izq : b.der, b.cy]];
         } else if (a.fila === b.fila) {
           var der = b.cx > a.cx;
           pts = [[der ? a.der : a.izq, a.cy], [der ? b.izq : b.der, b.cy]];
@@ -240,5 +270,87 @@
     return { dibujar: dibujar, activar: activar, recorrer: recorrer, medir: medir, el: el };
   }
 
-  window.Flujo = { crear: crear };
+  function versiones(caja, o) {
+    var ver = 0, visto = false, recorrido = null;
+    var mq = o.movil ? window.matchMedia(o.movil) : null;
+    var panel = caja.closest(".panel") || document;
+    var capas = document.createElement("div");
+    capas.className = "flujo-capas";
+    var grupo = document.createElement("div");
+    grupo.className = "flujo-versiones";
+    grupo.setAttribute("role", "group");
+    grupo.setAttribute("aria-label", "Versión del programa en el diagrama");
+    var botones = o.versiones.map(function (v, n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "flujo-version";
+      b.textContent = v.nombre;
+      b.addEventListener("click", function () { version(n); });
+      grupo.appendChild(b);
+      return b;
+    });
+    caja.textContent = "";
+    caja.classList.add("con-versiones");
+    if (botones.length > 1) caja.appendChild(grupo);
+    caja.appendChild(capas);
+    var diagramas = [];
+
+    function armar() {
+      capas.textContent = "";
+      diagramas = o.versiones.map(function (v) {
+        var el = document.createElement("div");
+        capas.appendChild(el);
+        return crear(el, typeof v.opciones === "function" ? v.opciones(!!(mq && mq.matches)) : v.opciones);
+      });
+      if (visto) diagramas.forEach(function (d) { d.el.classList.add("flujo--listo"); });
+      mostrar();
+    }
+
+    function mostrar() {
+      diagramas.forEach(function (d, n) { d.el.classList.toggle("flujo--fuera", n !== ver); });
+      botones.forEach(function (b, n) {
+        b.setAttribute("aria-pressed", String(n === ver));
+        b.classList.toggle("flujo-version--activa", n === ver);
+      });
+      panel.querySelectorAll(".segun-version > [data-version]").forEach(function (x) {
+        x.classList.toggle("segun-version__fuera", x.getAttribute("data-version") !== String(ver));
+      });
+      if (o.boton) o.boton.textContent = o.versiones[ver].texto;
+      if (o.nota) o.nota.textContent = "";
+    }
+
+    function detener() { if (recorrido) recorrido.detener(); recorrido = null; }
+
+    function version(v) {
+      if (!o.versiones[v] || v === ver) return;
+      detener();
+      ver = v;
+      mostrar();
+      if (visto) {
+        var el = diagramas[ver].el;
+        el.classList.remove("flujo--dibuja", "flujo--cambia");
+        el.classList.add("flujo--listo");
+        if (!reducir()) { void el.offsetWidth; el.classList.add("flujo--cambia"); }
+      }
+      if (o.alCambiar) o.alCambiar(ver);
+    }
+
+    function dibujar() { visto = true; diagramas[ver].dibujar(); }
+
+    if (o.boton) o.boton.addEventListener("click", function () {
+      if (recorrido) { detener(); o.boton.textContent = o.versiones[ver].texto; return; }
+      o.boton.textContent = "⏸ Detener";
+      recorrido = diagramas[ver].recorrer(o.versiones[ver].pasos, {
+        intervalo: o.intervalo || 1100,
+        alPaso: function (p) { if (o.nota) o.nota.textContent = p.nota; },
+        alTerminar: function () { recorrido = null; o.boton.textContent = "↺ Seguirlo otra vez"; }
+      });
+    });
+    armar();
+    if (mq && mq.addEventListener) mq.addEventListener("change", function () { detener(); armar(); });
+
+    return { dibujar: dibujar, version: version, el: caja };
+  }
+
+  window.Flujo = { crear: crear, versiones: versiones };
 })();

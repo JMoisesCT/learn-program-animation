@@ -285,7 +285,10 @@ Cada uno paga S/ 24.15</td></tr>
             <ol class="idea">
               <li data-idea="1"><strong>Anota los datos</strong> Lo que se consumió, el porcentaje de propina y cuántos son.</li>
               <li data-idea="2"><strong>Calcula la propina</strong> El porcentaje del consumo: multiplica y divide entre 100.</li>
-              <li data-idea="3"><strong>Suma y reparte</strong> El total es el consumo más la propina; cada uno paga el total entre las personas.</li>
+              <li data-idea="3" class="segun-version">
+                <span data-version="0"><strong>Suma y reparte</strong> El total es el consumo más la propina; cada uno paga el total entre las personas.</span>
+                <span data-version="1" class="segun-version__fuera"><strong>Suma y reparte al céntimo</strong> El total pasa a céntimos: <code>//</code> dice cuánto paga cada uno y <code>%</code>, cuántos ponen un céntimo más.</span>
+              </li>
               <li data-idea="4"><strong>Muéstralo como dinero</strong> Con dos decimales, gracias a <code>:.2f</code>.</li>
             </ol>
             <p class="nota-margen">Sin decisiones ni vueltas: el programa baja en línea recta y cada línea corre una sola vez.</p>
@@ -361,7 +364,7 @@ Cada uno paga S/ 24.15</td></tr>
             <p>Una cuenta de 100 soles entre 3: el programa dice <code>33.33</code>. Pero 3 × 33.33 = 99.99: <span class="resalta">falta un céntimo</span>. Y entre 6, cada uno paga 16.67 y sobran 2 céntimos.</p>
             <p>Para que cierre, se cuenta en <strong>céntimos</strong>, que son enteros, y se usan <code>//</code> y <code>%</code>, de <a href="../../lecciones/variables/formulas/index.html">Fórmulas</a>:</p>
             <pre class="codigo" id="m-codigo"></pre>
-            <p><button type="button" class="btn btn-secundario" id="ver-tres">Ver 100 entre 3 en la ejecución ↑</button></p>
+            <p><button type="button" class="btn btn-secundario" id="ver-tres">Ejecutarlo con 100 entre 3 ↑</button></p>
           </div>
           <div class="mas__dibujo aparece">
             <h3>100 soles entre…</h3>
@@ -427,20 +430,32 @@ Cada uno paga S/ 24.15</td></tr>
   }
 
   /* ---------- El programa ---------- */
-  function programa(d) {
+  var enCentimos = false;   // al céntimo, cada_uno es un entero (3333) y no un float
+  // Versión 0: reparte con «/» (puede faltar o sobrar algún céntimo). Versión 1: reparte en céntimos, con // y %
+  function programa(d, version) {
+    enCentimos = version === 1;
     return [
       "consumo = " + d.consumo,
       "porcentaje = " + d.propina,
       "personas = " + d.personas,
       "propina = consumo * porcentaje / 100",
       "total = consumo + propina",
+    ].concat(version === 1 ? [
+      'centimos = int(f"{total * 100:.0f}")',
+      "cada_uno = centimos // personas",
+      "sobran = centimos % personas",
+      'print(f"Propina: S/ {propina:.2f}")',
+      'print(f"Total: S/ {total:.2f}")',
+      'print(f"Cada uno paga S/ {cada_uno / 100:.2f}")',
+      'print(f"Pagan un céntimo más: {sobran}")'
+    ] : [
       "cada_uno = total / personas",
       'print(f"Propina: S/ {propina:.2f}")',
       'print(f"Total: S/ {total:.2f}")',
       'print(f"Cada uno paga S/ {cada_uno:.2f}")'
-    ];
+    ]);
   }
-  var IDEAS = [1, 1, 1, 2, 3, 3, 4, 4, 4];
+  function ideasDe(d, version) { return version === 1 ? [1, 1, 1, 2, 3, 3, 3, 3, 4, 4, 4, 4] : [1, 1, 1, 2, 3, 3, 4, 4, 4]; }
   var BASE = { consumo: "137.50", propina: 10, personas: 5 };
 
   /* ---------- 2. Demos ---------- */
@@ -502,60 +517,65 @@ Cada uno paga S/ 24.15</td></tr>
   pintarD3(0);
 
   /* ---------- 3. La idea: el diagrama de flujo ---------- */
-  var flujo = Flujo.crear($("flujo"), {
-    fila: 54,
-    anchoNodo: 300,
-    columnas: [0.3, 2, 0.3],
-    nodos: [
-      { id: "ini", tipo: "inicio", texto: "Inicio", col: 1, fila: 0 },
-      { id: "datos", tipo: "datos", texto: "anota <code>consumo</code>, <code>porcentaje</code> y <code>personas</code>", col: 1, fila: 1, idea: 1 },
-      { id: "propina", tipo: "proceso", texto: "<code>propina = consumo × porcentaje / 100</code>", col: 1, fila: 2, idea: 2 },
-      { id: "total", tipo: "proceso", texto: "<code>total = consumo + propina</code>", col: 1, fila: 3, idea: 3 },
-      { id: "reparte", tipo: "proceso", texto: "<code>cada_uno = total / personas</code>", col: 1, fila: 4, idea: 3 },
-      { id: "imprime", tipo: "datos", texto: "imprime los tres con dos decimales", col: 1, fila: 5, idea: 4 },
-      { id: "fin", tipo: "fin", texto: "Fin", col: 1, fila: 6 }
+  function opcionesFlujo(version) {
+    var NUEVO = "flujo__nodo--corregido";
+    var nodos = [
+      { id: "ini", tipo: "inicio", texto: "Inicio" },
+      { id: "datos", tipo: "datos", texto: "anota <code>consumo</code>, <code>porcentaje</code> y <code>personas</code>", idea: 1 },
+      { id: "propina", tipo: "proceso", texto: "<code>propina = consumo × porcentaje / 100</code>", idea: 2 },
+      { id: "total", tipo: "proceso", texto: "<code>total = consumo + propina</code>", idea: 3 }
+    ].concat(version === 1 ? [
+      { id: "centimos", tipo: "proceso", texto: "<code>centimos</code> = el total en céntimos", idea: 3, clase: NUEVO },
+      { id: "reparte", tipo: "proceso", texto: "<code>cada_uno = centimos // personas</code><br><code>sobran = centimos % personas</code>", idea: 3, clase: NUEVO },
+      { id: "imprime", tipo: "datos", texto: "imprime los tres y cuántos pagan un céntimo más", idea: 4, clase: NUEVO }
+    ] : [
+      { id: "reparte", tipo: "proceso", texto: "<code>cada_uno = total / personas</code>", idea: 3 },
+      { id: "imprime", tipo: "datos", texto: "imprime los tres con dos decimales", idea: 4 }
+    ], [{ id: "fin", tipo: "fin", texto: "Fin" }]);
+    nodos.forEach(function (n, k) { n.col = 1; n.fila = k; });
+    return {
+      fila: version === 1 ? 42 : 50, aire: 14, anchoNodo: 330, columnas: [0.2, 2, 0.2], nodos: nodos,
+      flechas: nodos.slice(1).map(function (n, k) { return { de: nodos[k].id, a: n.id }; })
+    };
+  }
+  var flujo = Flujo.versiones($("flujo"), {
+    versiones: [
+      { nombre: "Primer intento", opciones: opcionesFlujo(0), texto: "▶ Seguir el diagrama con la pollería", pasos: [
+        { nodo: "ini", nota: "Llega la cuenta de la pollería" },
+        { nodo: "datos", nota: "consumo = 137.50 · porcentaje = 10 · personas = 5" },
+        { nodo: "propina", nota: "137.5 × 10 / 100 = 13.75" },
+        { nodo: "total", nota: "137.5 + 13.75 = 151.25" },
+        { nodo: "reparte", nota: "151.25 / 5 = 30.25" },
+        { nodo: "imprime", nota: "Propina: S/ 13.75 · Total: S/ 151.25 · Cada uno paga S/ 30.25" },
+        { nodo: "fin", nota: "Fin: cada uno paga 30.25 soles" }
+      ] },
+      { nombre: "Al céntimo", opciones: opcionesFlujo(1), texto: "▶ Seguir el diagrama con 100 entre 3", pasos: [
+        { nodo: "ini", nota: "Llega una cuenta de 100 soles" },
+        { nodo: "datos", nota: "consumo = 100 · porcentaje = 0 · personas = 3" },
+        { nodo: "propina", nota: "100 × 0 / 100 = 0.0" },
+        { nodo: "total", nota: "100 + 0.0 = 100.0" },
+        { nodo: "centimos", nota: "100 soles son 10000 céntimos" },
+        { nodo: "reparte", nota: "10000 // 3 = 3333 · 10000 % 3 = 1" },
+        { nodo: "imprime", nota: "Cada uno paga S/ 33.33 · Pagan un céntimo más: 1" },
+        { nodo: "fin", nota: "Fin: 33.34 + 33.33 + 33.33 = 100" }
+      ] }
     ],
-    flechas: [
-      { de: "ini", a: "datos" },
-      { de: "datos", a: "propina" },
-      { de: "propina", a: "total" },
-      { de: "total", a: "reparte" },
-      { de: "reparte", a: "imprime" },
-      { de: "imprime", a: "fin" }
-    ]
+    boton: $("recorrer"),
+    nota: $("recorrido-nota"),
+    intervalo: reducir ? 1600 : 1100,
+    alCambiar: function (v) { rep.version(v); }
   });
   Problemas.alVer($("flujo"), function () { flujo.dibujar(); });
-
-  var recorrido = null;
-  var PASOS_FLUJO = [
-    { nodo: "ini", nota: "Llega la cuenta de la pollería" },
-    { nodo: "datos", nota: "consumo = 137.50 · porcentaje = 10 · personas = 5" },
-    { nodo: "propina", nota: "137.5 × 10 / 100 = 13.75" },
-    { nodo: "total", nota: "137.5 + 13.75 = 151.25" },
-    { nodo: "reparte", nota: "151.25 / 5 = 30.25" },
-    { nodo: "imprime", nota: "Propina: S/ 13.75 · Total: S/ 151.25 · Cada uno paga S/ 30.25" },
-    { nodo: "fin", nota: "Fin: cada uno paga 30.25 soles" }
-  ];
-  var TEXTO_RECORRER = "▶ Seguir el diagrama con la pollería";
-  $("recorrer").addEventListener("click", function () {
-    if (recorrido) { recorrido.detener(); recorrido = null; $("recorrer").textContent = TEXTO_RECORRER; return; }
-    $("recorrer").textContent = "⏸ Detener";
-    recorrido = flujo.recorrer(PASOS_FLUJO, {
-      intervalo: reducir ? 1600 : 1100,
-      alPaso: function (p) { $("recorrido-nota").textContent = p.nota; },
-      alTerminar: function () { recorrido = null; $("recorrer").textContent = "↺ Seguirlo otra vez"; }
-    });
-  });
 
   /* ---------- 4. El código en acción ---------- */
   var datosActuales = BASE;
   function consumoEsFloat(d) { return String(d.consumo).indexOf(".") !== -1; }
   function esFloat(nombre) {
     if (nombre === "consumo") return consumoEsFloat(datosActuales);
-    return nombre === "propina" || nombre === "total" || nombre === "cada_uno";
+    return nombre === "propina" || nombre === "total" || (nombre === "cada_uno" && !enCentimos);
   }
 
-  function generar(d) {
+  function generar(d, version) {
     var pasos = [];
     var vars = {};
     var est = { personas: null };
@@ -598,6 +618,8 @@ Cada uno paga S/ 24.15</td></tr>
         ? "<code>total</code> vale <strong>" + tTxt + "</strong> y no " + f2(t) + ": la computadora guarda los decimales en binario y a veces queda una colita. Por eso el dinero se muestra con <code>:.2f</code>."
         : "El total es el consumo más la propina: <strong>" + tTxt + "</strong>. La línea usa <code>propina</code>, que se calculó justo arriba." });
 
+    if (version === 1) return alCentimo();
+
     var e = t / n;
     vars.cada_uno = e; est.cada = e;
     var eTxt = py(e, true);
@@ -616,13 +638,41 @@ Cada uno paga S/ 24.15</td></tr>
     var junta = n * centimos(e), debe = Math.round(t * 100);
     var dif = junta - debe;
     paso({ linea: 8, salida: "Cada uno paga " + soles(e), lee: ["cada_uno"], capitulo: "Fin", pausa: true, fin: true, flecha: false,
-      junta: junta, dif: dif,
+      junta: junta, dif: dif, probar: dif === 0 ? null : { version: 1, texto: "Repartir al céntimo ▸" },
       nota: dif === 0
         ? "Listo: cada uno paga <strong>" + soles(e) + "</strong>" + (n > 1 ? " y entre los " + n + " juntan " + soles(t) + "." : ".") + " El mapa de calor dice ×1 en cada línea: sin decisiones ni vueltas."
         : "Cada uno paga <strong>" + soles(e) + "</strong>, pero " + n + " × " + f2(e) + " = " + f2(junta / 100) + ": " +
           (dif < 0 ? "<strong>falta " + (dif === -1 ? "un céntimo" : -dif + " céntimos") + "</strong>" : "<strong>sobran " + dif + " céntimos</strong>") +
-          ". El bloque 6 cuenta cómo arreglarlo." });
+          "." });
     return pasos;
+
+    // La versión al céntimo: el total en céntimos (enteros), repartido con // y %
+    function alCentimo() {
+      var cent = Number((t * 100).toFixed(0)), base = Math.floor(cent / n), sobran = cent % n;
+      vars.centimos = cent; est.centimos = cent;
+      paso({ linea: 5, escribe: "centimos", lee: ["total"], capitulo: "En céntimos", pausa: true,
+        cuenta: f2(t) + " soles = " + cent + " céntimos",
+        nota: "Un sol son 100 céntimos. <code>:.0f</code> escribe " + py(t * 100, true) + " sin decimales e <code>int()</code> vuelve número ese texto: <strong>" + cent + "</strong>, un entero." });
+      vars.cada_uno = base; est.cada = base / 100;
+      paso({ linea: 6, escribe: "cada_uno", lee: ["centimos", "personas"], capitulo: "El reparto", reparte: true,
+        cuenta: cent + " // " + n + " = " + base,
+        nota: "<code>" + cent + " // " + n + "</code> da <strong>" + base + "</strong>: a cada uno le tocan " + base + " céntimos enteros, " + soles(base / 100) + "." });
+      vars.sobran = sobran; est.sobran = sobran;
+      paso({ linea: 7, escribe: "sobran", lee: ["centimos", "personas"], pausa: true,
+        cuenta: cent + " % " + n + " = " + sobran,
+        nota: sobran === 0
+          ? "<code>" + cent + " % " + n + "</code> da <strong>0</strong>: no sobra ningún céntimo. Todos pagan igual."
+          : "<code>" + cent + " % " + n + "</code> da <strong>" + sobran + "</strong>: " + (sobran === 1 ? "queda un céntimo sin pagar. Lo pone una persona" : "quedan " + sobran + " céntimos sin pagar. Los ponen " + sobran + " personas, uno cada una") + "." });
+      paso({ linea: 8, salida: "Propina: " + soles(m), lee: ["propina"], capitulo: "Mostrar", nota: "La propina, igual que antes: <strong>" + f2(m) + "</strong>." });
+      paso({ linea: 9, salida: "Total: " + soles(t), lee: ["total"], nota: "El total, también: <strong>" + f2(t) + "</strong>." });
+      paso({ linea: 10, salida: "Cada uno paga " + soles(base / 100), lee: ["cada_uno"], nota: "<code>cada_uno</code> está en céntimos: se divide entre 100 para mostrarlo en soles." });
+      paso({ linea: 11, salida: "Pagan un céntimo más: " + sobran, lee: ["sobran"], capitulo: "Fin", pausa: true, fin: true, flecha: false,
+        junta: cent, dif: 0,
+        nota: sobran === 0
+          ? "La cuenta cierra, igual que con el primer intento: aquí la división ya era exacta. Prueba con <strong>100 entre 3</strong>."
+          : "Ahora sí: " + sobran + (sobran === 1 ? " paga " : " pagan ") + "<strong>" + f2((base + 1) / 100) + "</strong> y " + (n - sobran) + ", <strong>" + f2(base / 100) + "</strong>. Juntan " + f2(t) + " justos: <strong>la cuenta cierra</strong>." });
+      return pasos;
+    }
   }
 
   /* La escena: la mesa con la cuenta */
@@ -729,7 +779,9 @@ Cada uno paga S/ 24.15</td></tr>
       barra.classList.toggle("barra-cuenta--partida", partida);
       var pagas = gente.querySelectorAll(".persona__paga");
       pagas.forEach(function (pg, k) {
-        var nuevo = partida ? f2(e.cada) : "";
+        var extra = partida && k < (e.sobran || 0);   // al céntimo: los primeros ponen lo que sobra
+        var nuevo = partida ? f2(e.cada + (extra ? 0.01 : 0)) : "";
+        pg.classList.toggle("persona__paga--extra", extra);
         if (pg.textContent === nuevo) return;
         pg.textContent = nuevo;
         if (partida && animar && p.reparte) {
@@ -746,7 +798,7 @@ Cada uno paga S/ 24.15</td></tr>
       // Al final: ¿juntan el total?
       juntan.className = "mesa__juntan";
       if (p && p.fin && cuantas > 1) {
-        juntan.textContent = cuantas + " × " + f2(e.cada) + " = S/ " + f2(p.junta / 100) +
+        juntan.textContent = (e.sobran ? e.sobran + " × " + f2(e.cada + 0.01) + " + " + (cuantas - e.sobran) : cuantas) + " × " + f2(e.cada) + " = S/ " + f2(p.junta / 100) +
           (p.dif === 0 ? " ✓ cierra" : p.dif < 0 ? " · falta S/ " + f2(-p.dif / 100) : " · sobra S/ " + f2(p.dif / 100));
         juntan.classList.add(p.dif === 0 ? "mesa__juntan--ok" : "mesa__juntan--falta");
       } else {
@@ -766,9 +818,11 @@ Cada uno paga S/ 24.15</td></tr>
   var rep = Reproductor.crear($("reproductor"), {
     entradas: ENTRADAS,
     codigo: programa,
-    ideas: IDEAS,
+    versiones: [{ nombre: "Primer intento" }, { nombre: "Al céntimo", cambia: [5, 6, 7, 10, 11] }],
+    alVersion: function (v) { flujo.version(v); },
+    ideas: ideasDe,
     lineasDatos: [0, 1, 2],
-    variables: ["consumo", "porcentaje", "personas", "propina", "total", "cada_uno"],
+    variables: ["consumo", "porcentaje", "personas", "propina", "total", "centimos", "cada_uno", "sobran"],
     formato: function (nombre, v) { return py(v, esFloat(nombre)); },
     generar: generar,
     escena: escena,
@@ -811,9 +865,9 @@ Cada uno paga S/ 24.15</td></tr>
   /* ---------- 6. ¿Siempre cierra la cuenta? ---------- */
   function codigoCentimos(n) {
     return [
-      "centimos = 10000      # 100 soles",
+      "centimos = 10000        # 100 soles",
       "cada_uno = centimos // " + n + "   # " + Math.floor(10000 / n),
-      "sobran = centimos % " + n + "      # " + (10000 % n)
+      "sobran = centimos % " + n + "     # " + (10000 % n)
     ];
   }
   function pintarCierra(n) {
@@ -853,7 +907,9 @@ Cada uno paga S/ 24.15</td></tr>
 
   $("ver-tres").addEventListener("click", function () {
     rep.entrada(3);
+    rep.version(1);
     $("ejecucion").scrollIntoView({ behavior: reducir ? "auto" : "smooth" });
+    setTimeout(function () { rep.probar(1, 3); }, reducir ? 0 : 900);
   });
 
   Problemas.iniciar({ id: "problema-cuenta" });
