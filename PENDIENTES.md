@@ -136,6 +136,10 @@ Con Playwright, que ya está en el entorno de la nube (`/opt/node-tools/node_mod
 
 ## Registro de cambios
 
+### 2026-12-22 · ¿Es año bisiesto?: Python «agrupa» el `and` antes que el `or`
+
+Decía «hace», que suena a orden de evaluación. La precedencia dice cómo se agrupa la expresión; Python evalúa de izquierda a derecha y para cuando ya sabe el resultado.
+
 ### 2026-12-22 · Las mejoras de cinco casos se ejecutan, y el diagrama cambia con ellas
 
 Lo pidió el autor después del reloj: que la mejora del bloque 6 no quede en unas líneas sueltas, y que el diagrama de flujo muestre la misma versión.
